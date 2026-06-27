@@ -3,17 +3,90 @@
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 #include "wifi_config.h"
+#include <cstring>
 #include <stdio.h>
 
 #define GPIO_PWM_PIN 15
 #define GPIO_SENSOR_PIN 16
+#define GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL)
+
+typedef struct {
+	uint32_t timestamp;
+	uint32_t event;
+} gpio_event_log_entry_t;
+
+#define EDGE_BUFFER_SIZE 256
+size_t edge_buffer_index = 0;
+size_t num_edge_events = 0;
+gpio_event_log_entry_t edge_buffer[EDGE_BUFFER_SIZE];
+
+size_t event_count = 0;
+gpio_event_log_entry_t captured_events[EDGE_BUFFER_SIZE];
 
 void gpio_callback(uint gpio, uint32_t events) {
 	if (gpio != GPIO_SENSOR_PIN) {
 		return;
 	}
-	printf("Time: %d, Sensor IRQ: events=0x%x, state=%d\n", time_us_32(), events,
-	       gpio_get(GPIO_SENSOR_PIN));
+	const auto state = gpio_get(GPIO_SENSOR_PIN);
+	const auto now = time_us_32();
+	edge_buffer[edge_buffer_index].timestamp = now;
+	edge_buffer[edge_buffer_index].event = events;
+	edge_buffer_index = (edge_buffer_index + 1) & (EDGE_BUFFER_SIZE - 1);
+	num_edge_events++;
+}
+
+void scan_start_ir_signal() {
+	edge_buffer_index = 0;
+	num_edge_events = 0;
+	printf("Scanning IR signal...\n");
+	gpio_set_irq_enabled(GPIO_SENSOR_PIN, GPIO_IRQ_EVENT_MASK, true);
+}
+
+void scan_stop_ir_signal() {
+	gpio_set_irq_enabled(GPIO_SENSOR_PIN, GPIO_IRQ_EVENT_MASK, false);
+	printf("IR signal scan stopped.\n");
+	if (edge_buffer_index == 0) {
+		printf("No events captured.\n");
+		return;
+	}
+
+	const auto begin = edge_buffer[0].timestamp;
+	printf("Captured %d events:\n", edge_buffer_index);
+	for (int i = 0; i < edge_buffer_index; i++) {
+		edge_buffer[i].timestamp -= begin;
+		printf("Event %d: duration=%u, event=%x\n", i, edge_buffer[i].timestamp,
+		       edge_buffer[i].event);
+	}
+	if (num_edge_events > EDGE_BUFFER_SIZE) {
+		printf("Warning: Edge buffer overflow, some events have been lost.\n");
+	}
+	memcpy(captured_events, edge_buffer,
+	       sizeof(gpio_event_log_entry_t) * edge_buffer_index);
+	event_count = edge_buffer_index;
+	edge_buffer_index = 0;
+	num_edge_events = 0;
+}
+
+void play_ir_signal() {
+	if (event_count == 0) {
+		printf("No events to play.\n");
+		return;
+	}
+	printf("Playing back %d events...\n", event_count);
+	gpio_put(GPIO_PWM_PIN, false);
+	bool state = true;
+	size_t idx = 0;
+	const auto begin_at = time_us_32();
+	while (idx < event_count) {
+		const auto elapsed = time_us_32() - begin_at;
+		if (elapsed >= captured_events[idx].timestamp) {
+			gpio_put(GPIO_PWM_PIN, state);
+			state = !state;
+			idx++;
+		}
+	}
+	gpio_put(GPIO_PWM_PIN, false);
+	printf("Playback finished.\n");
 }
 
 int main() {
@@ -40,17 +113,26 @@ int main() {
 	gpio_init(GPIO_SENSOR_PIN);
 	gpio_set_dir(GPIO_SENSOR_PIN, GPIO_IN);
 
-	gpio_set_irq_enabled_with_callback(GPIO_SENSOR_PIN,
-	                                   GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL,
-	                                   true, &gpio_callback);
+	gpio_set_irq_enabled_with_callback(GPIO_SENSOR_PIN, GPIO_IRQ_EVENT_MASK,
+	                                   false, &gpio_callback);
 
 	gpio_init(GPIO_PWM_PIN);
 	gpio_set_dir(GPIO_PWM_PIN, GPIO_OUT);
 
 	bool pwm_state = false;
+	char cmd[64];
 
 	while (true) {
-		sleep_ms(1000);
-		printf(".");
+		// printf(".");
+		// sleep_ms(1000);
+		printf("Waiting for command...\n");
+		scanf("%63s", cmd);
+		if (strcmp(cmd, "scan") == 0) {
+			scan_start_ir_signal();
+		} else if (strcmp(cmd, "stop") == 0) {
+			scan_stop_ir_signal();
+		} else if (strcmp(cmd, "play") == 0) {
+			play_ir_signal();
+		}
 	}
 }
