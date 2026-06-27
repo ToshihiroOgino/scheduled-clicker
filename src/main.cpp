@@ -83,13 +83,15 @@ void play_ir_signal() {
 	pwm_set_enabled(pwm_slice, true);
 	pwm_set_gpio_level(GPIO_PWM_PIN, 0);
 	const auto begin_at = time_us_32();
+	const auto duty_cycle_on = pwm_wrap / 3;
+	const auto duty_cycle_off = 0;
 	while (idx < event_count) {
 		const auto elapsed = time_us_32() - begin_at;
 		if (elapsed >= captured_events[idx].timestamp) {
 			if (state) {
-				pwm_set_gpio_level(GPIO_PWM_PIN, pwm_wrap / 2);
+				pwm_set_gpio_level(GPIO_PWM_PIN, duty_cycle_on);
 			} else {
-				pwm_set_gpio_level(GPIO_PWM_PIN, 0);
+				pwm_set_gpio_level(GPIO_PWM_PIN, duty_cycle_off);
 			}
 			state = !state;
 			idx++;
