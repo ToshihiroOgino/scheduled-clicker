@@ -77,7 +77,6 @@ target_include_directories(
 # Add any user requested libraries
 target_link_libraries(
     scheduled-clicker
-    hardware_clocks
     pico_cyw43_arch_lwip_threadsafe_background
 )
 
