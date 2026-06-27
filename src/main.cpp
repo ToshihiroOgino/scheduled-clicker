@@ -77,11 +77,12 @@ void play_ir_signal() {
 		return;
 	}
 	printf("Playing back %d events...\n", event_count);
-	gpio_put(GPIO_PWM_PIN, false);
+
+	init_pwm();
+
 	bool state = true;
 	size_t idx = 0;
-	pwm_set_enabled(pwm_slice, true);
-	pwm_set_gpio_level(GPIO_PWM_PIN, 0);
+
 	const auto begin_at = time_us_32();
 	const auto duty_cycle_on = pwm_wrap / 3;
 	const auto duty_cycle_off = 0;
@@ -97,8 +98,10 @@ void play_ir_signal() {
 			idx++;
 		}
 	}
-	pwm_set_gpio_level(GPIO_PWM_PIN, 0);
-	pwm_set_enabled(pwm_slice, false);
+
+	// Disable PWM
+	gpio_init(GPIO_PWM_PIN);
+
 	printf("Playback finished.\n");
 }
 
@@ -108,7 +111,8 @@ void init_pwm() {
 	pwm_config config = pwm_get_default_config();
 	pwm_wrap = clock_get_hz(clk_sys) / 38000 - 1; // 38kHz
 	pwm_config_set_wrap(&config, pwm_wrap);
-	pwm_init(pwm_slice, &config, false);
+	pwm_init(pwm_slice, &config, true);
+	pwm_set_gpio_level(GPIO_PWM_PIN, 0);
 }
 
 int main() {
@@ -137,8 +141,6 @@ int main() {
 
 	gpio_set_irq_enabled_with_callback(GPIO_SENSOR_PIN, GPIO_IRQ_EVENT_MASK,
 	                                   false, &gpio_callback);
-
-	init_pwm();
 
 	char cmd[64];
 
