@@ -36,7 +36,10 @@ pico_sdk_init()
 # Read Wi-Fi credentials from .env and generate src/wifi_config.h from
 set(ENV_FILE "${CMAKE_CURRENT_LIST_DIR}/.env")
 if(NOT EXISTS ${ENV_FILE})
-    message(FATAL_ERROR ".env not found. Copy .env.example to .env and fill in your Wi-Fi credentials.")
+    message(
+        FATAL_ERROR
+        ".env not found. Copy .env.example to .env and fill in your Wi-Fi credentials."
+    )
 endif()
 file(STRINGS ${ENV_FILE} ENV_LINES)
 foreach(ENV_LINE ${ENV_LINES})
@@ -78,6 +81,7 @@ target_include_directories(
 target_link_libraries(
     scheduled-clicker
     pico_cyw43_arch_lwip_threadsafe_background
+    hardware_pwm
 )
 
 pico_add_extra_outputs(scheduled-clicker)
