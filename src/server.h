@@ -3,5 +3,6 @@
 
 void start_httpd_server();
 int init_mdns_service();
+void init_sntp_client();
 
 #endif /* SERVER_H_ */

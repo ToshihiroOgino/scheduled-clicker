@@ -1,6 +1,9 @@
 #ifndef __LWIPOPTS_H__
 #define __LWIPOPTS_H__
 
+#include <stdint.h>
+#include <sys/time.h>
+
 // Common settings used in most of the pico_w examples
 // (see https://www.nongnu.org/lwip/2_1_x/group__lwip__opts.html for details)
 
@@ -100,6 +103,16 @@
 #define HTTPD_FSDATA_FILE "pico_fsdata.inc"
 
 #define SNTP_SERVER_DNS 1
+#define SNTP_MAX_SERVERS 3
+
+static inline void lwipopts_sntp_set_system_time(uint32_t sec) {
+	struct timeval tv;
+	tv.tv_sec = (time_t)sec;
+	tv.tv_usec = 0;
+	settimeofday(&tv, NULL);
+}
+#define SNTP_SET_SYSTEM_TIME(sec) lwipopts_sntp_set_system_time(sec)
+
 #define MEMP_NUM_SYS_TIMEOUT 12
 
 #define LWIP_MDNS_RESPONDER 1

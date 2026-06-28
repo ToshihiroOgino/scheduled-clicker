@@ -45,7 +45,10 @@ file(STRINGS ${ENV_FILE} ENV_LINES)
 set(ENV_HEADER_CONTENT "#pragma once\n\n")
 foreach(ENV_LINE ${ENV_LINES})
     if(ENV_LINE MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
-        string(APPEND ENV_HEADER_CONTENT "#define ${CMAKE_MATCH_1} \"${CMAKE_MATCH_2}\"\n")
+        string(
+            APPEND ENV_HEADER_CONTENT
+            "#define ${CMAKE_MATCH_1} \"${CMAKE_MATCH_2}\"\n"
+        )
     endif()
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/env.h" ${ENV_HEADER_CONTENT})
@@ -91,6 +94,7 @@ target_link_libraries(
     hardware_pwm
     pico_lwip_http
     pico_lwip_mdns
+    pico_lwip_sntp
     pico_httpd_content
 )
 

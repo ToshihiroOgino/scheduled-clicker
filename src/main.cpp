@@ -71,6 +71,13 @@ void scan_stop_ir_signal() {
 	num_edge_events = 0;
 }
 
+void print_time(const time_t t) {
+	struct tm *tm_info = localtime(&t);
+	char buffer[26];
+	strftime(buffer, 26, "%Y-%m-%d %H:%M:%S", tm_info);
+	printf("Current time: %s\n", buffer);
+}
+
 int main() {
 	stdio_init_all();
 
@@ -96,6 +103,7 @@ int main() {
 		printf("Failed to initialize mDNS service.\n");
 	}
 
+	init_sntp_client();
 	start_httpd_server();
 
 	gpio_init(GPIO_SENSOR_PIN);
@@ -121,6 +129,9 @@ int main() {
 			printf("Playing back events...\n");
 			play_signal();
 			printf("Playback finished.\n");
+		} else if (strcmp(cmd, "now") == 0) {
+			const auto now = time(NULL);
+			print_time(now);
 		}
 	}
 }
