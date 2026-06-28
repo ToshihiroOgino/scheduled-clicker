@@ -3,6 +3,7 @@
 #include "hardware/uart.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
+#include "signal.h"
 #include "wifi_config.h"
 #include <cstring>
 #include <stdio.h>
@@ -68,53 +69,6 @@ void scan_stop_ir_signal() {
 	num_edge_events = 0;
 }
 
-uint pwm_slice = 0;
-ulong pwm_wrap = 0;
-
-void play_ir_signal() {
-	if (event_count == 0) {
-		printf("No events to play.\n");
-		return;
-	}
-	printf("Playing back %d events...\n", event_count);
-
-	init_pwm();
-
-	bool state = true;
-	size_t idx = 0;
-
-	const auto begin_at = time_us_32();
-	const auto duty_cycle_on = pwm_wrap / 3;
-	const auto duty_cycle_off = 0;
-	while (idx < event_count) {
-		const auto elapsed = time_us_32() - begin_at;
-		if (elapsed >= captured_events[idx].timestamp) {
-			if (state) {
-				pwm_set_gpio_level(GPIO_PWM_PIN, duty_cycle_on);
-			} else {
-				pwm_set_gpio_level(GPIO_PWM_PIN, duty_cycle_off);
-			}
-			state = !state;
-			idx++;
-		}
-	}
-
-	// Disable PWM
-	gpio_init(GPIO_PWM_PIN);
-
-	printf("Playback finished.\n");
-}
-
-void init_pwm() {
-	gpio_set_function(GPIO_PWM_PIN, GPIO_FUNC_PWM);
-	pwm_slice = pwm_gpio_to_slice_num(GPIO_PWM_PIN);
-	pwm_config config = pwm_get_default_config();
-	pwm_wrap = clock_get_hz(clk_sys) / 38000 - 1; // 38kHz
-	pwm_config_set_wrap(&config, pwm_wrap);
-	pwm_init(pwm_slice, &config, true);
-	pwm_set_gpio_level(GPIO_PWM_PIN, 0);
-}
-
 int main() {
 	stdio_init_all();
 
@@ -156,7 +110,9 @@ int main() {
 		} else if (strcmp(cmd, "stop") == 0) {
 			scan_stop_ir_signal();
 		} else if (strcmp(cmd, "play") == 0) {
-			play_ir_signal();
+			printf("Playing back events...\n");
+			play_signal();
+			printf("Playback finished.\n");
 		}
 	}
 }

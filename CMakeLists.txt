@@ -57,7 +57,9 @@ configure_file(
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(scheduled-clicker src/main.cpp)
+file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
+
+add_executable(scheduled-clicker ${SOURCE_FILES})
 
 pico_set_program_name(scheduled-clicker "scheduled-clicker")
 pico_set_program_version(scheduled-clicker "0.1")
