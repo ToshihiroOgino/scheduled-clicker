@@ -8,10 +8,6 @@
 #include "lwip/apps/sntp.h"
 #include "pico/cyw43_arch.h"
 
-#define SNTP_SERVER_0 "time.cloudflare.com"
-#define SNTP_SERVER_1 "time.google.com"
-#define SNTP_SERVER_2 "ntp.nict.jp"
-
 const tCGI cgiHandler[] = {{
     "/",
 }};
@@ -41,18 +37,36 @@ int init_mdns_service() {
 #endif
 }
 
+const char *sntp_servers[] = {"time.cloudflare.com", "0.jp.pool.ntp.org",
+                              "ntp.nict.jp"};
+
 void init_sntp_client() {
+	const auto before_init_time = time(NULL);
+
 	setenv("TZ", "JST-9", 1);
+	const auto num_sntp_servers = sizeof(sntp_servers) / sizeof(sntp_servers[0]);
 	sntp_setoperatingmode(SNTP_OPMODE_POLL);
-	sntp_setservername(0, SNTP_SERVER_0);
-	sntp_setservername(1, SNTP_SERVER_1);
-	sntp_setservername(2, SNTP_SERVER_2);
+	for (int i = 0; i < num_sntp_servers; i++) {
+		sntp_setservername(i, sntp_servers[i]);
+	}
 	sntp_init();
 
-	const int max_retries = 15;
-	for (int i = 0; i < max_retries && (sntp_getreachability(0) == 0); i++) {
-		printf("Waiting for SNTP server to become reachable(%d/%d)...\n", i + 1,
-		       max_retries);
+	const int max_retry_count = 15;
+	const ulong decade_sec = 10 * 365 * 24 * 60 * 60;
+	bool succeeded = false;
+	for (int i = 0; i < max_retry_count; i++) {
+		const auto now = time(NULL);
+		const auto elapsed = difftime(now, before_init_time);
+		if (elapsed > decade_sec) {
+			printf("SNTP time synchronized: %s", ctime(&now));
+			succeeded = true;
+			break;
+		}
+		printf("Waiting for SNTP time synchronization(i/%d)...\n", i + 1);
 		sleep_ms(1000);
+	}
+	if (!succeeded) {
+		printf("Failed to synchronize SNTP time. (It may still succeed later in "
+		       "the background.)\n");
 	}
 }
