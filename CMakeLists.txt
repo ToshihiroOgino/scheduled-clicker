@@ -33,7 +33,7 @@ project(scheduled-clicker C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
-# Read Wi-Fi credentials from .env and generate src/wifi_config.h from
+# Read all entries from .env and generate generated/env.h with one #define per entry
 set(ENV_FILE "${CMAKE_CURRENT_LIST_DIR}/.env")
 if(NOT EXISTS ${ENV_FILE})
     message(
@@ -42,27 +42,30 @@ if(NOT EXISTS ${ENV_FILE})
     )
 endif()
 file(STRINGS ${ENV_FILE} ENV_LINES)
+set(ENV_HEADER_CONTENT "#pragma once\n\n")
 foreach(ENV_LINE ${ENV_LINES})
     if(ENV_LINE MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
-        set(${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
+        string(APPEND ENV_HEADER_CONTENT "#define ${CMAKE_MATCH_1} \"${CMAKE_MATCH_2}\"\n")
     endif()
 endforeach()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/env.h" ${ENV_HEADER_CONTENT})
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ENV_FILE})
-
-configure_file(
-    ${CMAKE_CURRENT_LIST_DIR}/src/wifi_config.h.in
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/wifi_config.h
-    @ONLY
-)
 
 # Add executable. Default name is the project name, version 0.1
 
 file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
-
 add_executable(scheduled-clicker ${SOURCE_FILES})
 
 pico_set_program_name(scheduled-clicker "scheduled-clicker")
 pico_set_program_version(scheduled-clicker "0.1")
+
+pico_add_library(pico_httpd_content NOFLAG)
+file(
+    GLOB_RECURSE HTTP_FILES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_LIST_DIR}/content/*"
+)
+pico_set_lwip_httpd_content(pico_httpd_content INTERFACE ${HTTP_FILES})
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(scheduled-clicker 1)
@@ -74,9 +77,11 @@ target_link_libraries(scheduled-clicker pico_stdlib)
 # Add the standard include files to the build
 target_include_directories(
     scheduled-clicker
-    PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src
-    PRIVATE ${CMAKE_CURRENT_LIST_DIR}/opts
-    PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated
+    PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/src
+        ${CMAKE_CURRENT_LIST_DIR}/opts
+        ${CMAKE_CURRENT_BINARY_DIR}/generated
+        ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 # Add any user requested libraries
@@ -84,6 +89,9 @@ target_link_libraries(
     scheduled-clicker
     pico_cyw43_arch_lwip_threadsafe_background
     hardware_pwm
+    pico_lwip_http
+    pico_lwip_mdns
+    pico_httpd_content
 )
 
 pico_add_extra_outputs(scheduled-clicker)
