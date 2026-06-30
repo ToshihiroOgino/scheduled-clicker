@@ -41,4 +41,6 @@ public:
 	int play();
 };
 
+extern IR *ir_instance;
+
 #endif /* IR_H_ */

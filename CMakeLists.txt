@@ -92,6 +92,7 @@ target_link_libraries(
     scheduled-clicker
     pico_cyw43_arch_lwip_threadsafe_background
     hardware_pwm
+    hardware_watchdog
     pico_lwip_http
     pico_lwip_mdns
     pico_lwip_sntp

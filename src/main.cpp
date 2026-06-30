@@ -1,9 +1,11 @@
+#include "hardware/watchdog.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 #include <cstring>
 #include <stdio.h>
 
 #include "alarm.h"
+#include "app.h"
 #include "env.h"
 #include "ir.h"
 #include "server.h"
@@ -11,15 +13,27 @@
 #define GPIO_PWM_PIN 15
 #define GPIO_SENSOR_PIN 16
 
+IR *ir_instance = new IR(GPIO_PWM_PIN);
+
 void print_time(const time_t t) {
 	struct tm *tm_info = localtime(&t);
 	char buffer[26];
+
 	strftime(buffer, 26, "%Y-%m-%d %H:%M:%S", tm_info);
 	printf("Current time: %s\n", buffer);
 }
 
 int main() {
 	stdio_init_all();
+
+	if (watchdog_enable_caused_reboot()) {
+		printf("Rebooted by Watchdog!\n");
+	} else {
+		printf("Clean boot\n");
+	}
+
+	init_alarm();
+	init_watchdog();
 
 	if (cyw43_arch_init()) {
 		printf("Wi-Fi init failed\n");
@@ -46,30 +60,11 @@ int main() {
 	init_sntp_client();
 	start_httpd_server();
 
-	init_alarm();
-
-	auto ir = IR(GPIO_PWM_PIN);
-
-	char cmd[64];
-
 	printf("Boot complete.\n");
 
+	register_regular_task();
+
 	while (true) {
-		// printf(".");
-		// sleep_ms(1000);
-		printf("Waiting for command...\n");
-		scanf("%63s", cmd);
-		if (strcmp(cmd, "play") == 0) {
-			printf("Playing back events...\n");
-			ir.play();
-			printf("Playback finished.\n");
-		} else if (strcmp(cmd, "now") == 0) {
-			const auto now = time(NULL);
-			print_time(now);
-		} else if (strcmp(cmd, "alarm") == 0) {
-			try_alarm();
-		} else {
-			printf("Unknown command: %s\n", cmd);
-		}
+		__nop();
 	}
 }

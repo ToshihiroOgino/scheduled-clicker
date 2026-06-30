@@ -5,14 +5,6 @@
 #include "hardware/uart.h"
 #include "pico/stdlib.h"
 
-void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
-	gpio_set_function(pwm_pin, GPIO_FUNC_PWM);
-	pwm_config config = pwm_get_default_config();
-	pwm_config_set_wrap(&config, pwm_wrap);
-	pwm_init(pwm_slice, &config, true);
-	pwm_set_gpio_level(pwm_pin, 0);
-}
-
 IR::IR(uint pwm_pin)
     : pwm_pin(pwm_pin), pwm_slice(pwm_gpio_to_slice_num(pwm_pin)),
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
@@ -20,6 +12,14 @@ IR::IR(uint pwm_pin)
 }
 
 IR::~IR() { gpio_deinit(pwm_pin); }
+
+void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
+	gpio_set_function(pwm_pin, GPIO_FUNC_PWM);
+	pwm_config config = pwm_get_default_config();
+	pwm_config_set_wrap(&config, pwm_wrap);
+	pwm_init(pwm_slice, &config, true);
+	pwm_set_gpio_level(pwm_pin, 0);
+}
 
 int IR::play() {
 	mutex_enter_blocking(&mtx);

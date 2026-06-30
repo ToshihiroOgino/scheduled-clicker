@@ -103,7 +103,7 @@
 #define HTTPD_FSDATA_FILE "pico_fsdata.inc"
 
 #define SNTP_SERVER_DNS 1
-#define SNTP_MAX_SERVERS 3
+#define SNTP_MAX_SERVERS 10
 
 static inline void lwipopts_sntp_set_system_time(uint32_t sec) {
 	struct timeval tv;
