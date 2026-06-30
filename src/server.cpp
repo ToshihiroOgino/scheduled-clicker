@@ -51,7 +51,7 @@ void init_sntp_client() {
 	}
 	sntp_init();
 
-	const int max_retry_count = 15;
+	const int max_retry_count = 5;
 	const ulong decade_sec = 10 * 365 * 24 * 60 * 60;
 	bool succeeded = false;
 	for (int i = 0; i < max_retry_count; i++) {
@@ -62,7 +62,8 @@ void init_sntp_client() {
 			succeeded = true;
 			break;
 		}
-		printf("Waiting for SNTP time synchronization(i/%d)...\n", i + 1);
+		printf("Waiting for SNTP time synchronization(%d/%d)...\n", i + 1,
+		       max_retry_count);
 		sleep_ms(1000);
 	}
 	if (!succeeded) {

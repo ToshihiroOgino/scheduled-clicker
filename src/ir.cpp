@@ -1,8 +1,13 @@
-#include "signal.h"
+#include "ir.h"
 
 #include "hardware/clocks.h"
 #include "hardware/pwm.h"
+#include "hardware/uart.h"
 #include "pico/stdlib.h"
+
+#define GPIO_PWM_PIN 15
+#define GPIO_SENSOR_PIN 16
+#define GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL)
 
 const int TOGGLE_SIGNAL[] = {
     0,      9004,   13482,  14074,  14611,  15202,  16861,  17478,  17989,
@@ -25,8 +30,6 @@ const int TOGGLE_SIGNAL[] = {
 const int TOGGLE_SIGNAL_LENGTH =
     sizeof(TOGGLE_SIGNAL) / sizeof(TOGGLE_SIGNAL[0]);
 
-#define GPIO_PWM_PIN 15
-
 void init_pwm(uint &pwm_slice, unsigned long &pwm_wrap) {
 	gpio_set_function(GPIO_PWM_PIN, GPIO_FUNC_PWM);
 	pwm_slice = pwm_gpio_to_slice_num(GPIO_PWM_PIN);
@@ -42,7 +45,7 @@ void init_pwm(uint &pwm_slice, unsigned long &pwm_wrap) {
  * \brief Play the recorded IR signal using PWM on GPIO_PWM_PIN
  * \return The number of state changes that were not played due to timing issues
  */
-int play_signal() {
+int ir_play_signal() {
 	if (TOGGLE_SIGNAL_LENGTH == 0) {
 		panic("No events to play.\n");
 		return -1;
