@@ -8,6 +8,9 @@
 #include "ir.h"
 #include "server.h"
 
+#define GPIO_PWM_PIN 15
+#define GPIO_SENSOR_PIN 16
+
 void print_time(const time_t t) {
 	struct tm *tm_info = localtime(&t);
 	char buffer[26];
@@ -45,6 +48,8 @@ int main() {
 
 	init_alarm();
 
+	auto ir = IR(GPIO_PWM_PIN);
+
 	char cmd[64];
 
 	printf("Boot complete.\n");
@@ -56,7 +61,7 @@ int main() {
 		scanf("%63s", cmd);
 		if (strcmp(cmd, "play") == 0) {
 			printf("Playing back events...\n");
-			ir_play_signal();
+			ir.play();
 			printf("Playback finished.\n");
 		} else if (strcmp(cmd, "now") == 0) {
 			const auto now = time(NULL);

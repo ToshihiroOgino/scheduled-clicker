@@ -41,8 +41,6 @@ const char *sntp_servers[] = {"time.cloudflare.com", "0.jp.pool.ntp.org",
                               "ntp.nict.jp"};
 
 void init_sntp_client() {
-	const auto before_init_time = time(NULL);
-
 	setenv("TZ", "JST-9", 1);
 	const auto num_sntp_servers = sizeof(sntp_servers) / sizeof(sntp_servers[0]);
 	sntp_setoperatingmode(SNTP_OPMODE_POLL);
@@ -50,24 +48,4 @@ void init_sntp_client() {
 		sntp_setservername(i, sntp_servers[i]);
 	}
 	sntp_init();
-
-	const int max_retry_count = 5;
-	const ulong decade_sec = 10 * 365 * 24 * 60 * 60;
-	bool succeeded = false;
-	for (int i = 0; i < max_retry_count; i++) {
-		const auto now = time(NULL);
-		const auto elapsed = difftime(now, before_init_time);
-		if (elapsed > decade_sec) {
-			printf("SNTP time synchronized: %s", ctime(&now));
-			succeeded = true;
-			break;
-		}
-		printf("Waiting for SNTP time synchronization(%d/%d)...\n", i + 1,
-		       max_retry_count);
-		sleep_ms(1000);
-	}
-	if (!succeeded) {
-		printf("Failed to synchronize SNTP time. (It may still succeed later in "
-		       "the background.)\n");
-	}
 }
