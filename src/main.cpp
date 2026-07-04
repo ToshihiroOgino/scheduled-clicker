@@ -7,21 +7,14 @@
 #include "alarm.h"
 #include "app.h"
 #include "env.h"
+#include "flash.h"
 #include "ir.h"
 #include "server.h"
 
 #define GPIO_PWM_PIN 15
 #define GPIO_SENSOR_PIN 16
 
-IR *ir_instance = new IR(GPIO_PWM_PIN);
-
-void print_time(const time_t t) {
-	struct tm *tm_info = localtime(&t);
-	char buffer[26];
-
-	strftime(buffer, 26, "%Y-%m-%d %H:%M:%S", tm_info);
-	printf("Current time: %s\n", buffer);
-}
+IR *ir_instance = nullptr;
 
 int main() {
 	stdio_init_all();
@@ -57,12 +50,16 @@ int main() {
 		printf("Failed to initialize mDNS service.\n");
 	}
 
-	init_sntp_client();
 	start_httpd_server();
+
+	// init_sntp_client();
+	// register_regular_task();
+
+	ir_instance = new IR(GPIO_PWM_PIN);
 
 	printf("Boot complete.\n");
 
-	register_regular_task();
+	print_flash_info();
 
 	while (true) {
 		__nop();

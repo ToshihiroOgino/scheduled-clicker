@@ -1,27 +1,10 @@
 #include "server.h"
 
-#include "env.h"
-
-#include "lwip/apps/fs.h"
-#include "lwip/apps/httpd.h"
 #include "lwip/apps/mdns.h"
 #include "lwip/apps/sntp.h"
 #include "pico/cyw43_arch.h"
 
-const tCGI cgiHandler[] = {{
-    "/",
-}};
-const size_t numCgiHandlers = sizeof(cgiHandler) / sizeof(cgiHandler[0]);
-
-const char *index_cgi_handler(int iIndex, int iNumParams, char *pcParam[],
-                              char *pcValue[]) {
-	return "/index.html";
-}
-
-void start_httpd_server() {
-	http_set_cgi_handlers(cgiHandler, numCgiHandlers);
-	httpd_init();
-}
+#include "env.h"
 
 int init_mdns_service() {
 #if LWIP_MDNS_RESPONDER
