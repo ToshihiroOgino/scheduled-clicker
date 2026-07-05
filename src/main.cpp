@@ -1,8 +1,5 @@
-#include "lwipopts.h"
-
 #include "hardware/watchdog.h"
 #include "pico/cyw43_arch.h"
-#include "pico/stdlib.h"
 #include <cstring>
 #include <stdio.h>
 
@@ -10,6 +7,7 @@
 #include "app.h"
 #include "env.h"
 #include "flash.h"
+#include "httpd.h"
 #include "ir.h"
 #include "server.h"
 

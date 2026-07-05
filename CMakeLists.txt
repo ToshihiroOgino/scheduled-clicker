@@ -2,9 +2,11 @@
 
 cmake_minimum_required(VERSION 3.13)
 
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_CXX_SCAN_FOR_MODULES ON)
 
 # Initialise pico_sdk from installed location
 # (note this can come from environment, CMake cache etc)
@@ -58,6 +60,12 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ENV_FILE})
 
 file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
 add_executable(scheduled-clicker ${SOURCE_FILES})
+
+file(GLOB_RECURSE MODULE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cppm)
+target_sources(
+    scheduled-clicker
+    PUBLIC FILE_SET CXX_MODULES FILES ${MODULE_FILES}
+)
 
 pico_set_program_name(scheduled-clicker "scheduled-clicker")
 pico_set_program_version(scheduled-clicker "0.1")

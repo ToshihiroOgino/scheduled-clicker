@@ -35,17 +35,17 @@ WebUI
 
 ## API
 
-- / (GET): 管理ページ
+- /: 管理ページ
   - Picoが認識してる現在時刻
   - 信号リスト
   - タスクリスト
   - 信号の追加、削除ボタン
   - タスクの追加、削除ボタン
-- /api/ir/send?signal_id (POST): 指定された信号を送信する
-- /api/ir/record (POST): 赤外線信号を記録する
-- /api/ir/edit?signal_id,description (POST): 赤外線信号の説明を編集する
-- /api/task/create?cron_expr,signal_id (POST): 定時実行タスクを作成する
-- /api/task/delete?task_id (POST): 定時実行タスクを削除する
+- /api/ir/send?signal_id: 指定された信号を送信する
+- /api/ir/record?signal_name: 赤外線信号を記録する
+- /api/ir/delete?signal_id: 赤外線信号を削除する
+- /api/task/create?task_name,cron_expr,signal_id: 定時実行タスクを作成する
+- /api/task/delete?task_id: 定時実行タスクを削除する
 
 ## 部品
 

@@ -1,0 +1,7 @@
+CompileFlags:
+  Remove:
+    - -fmodule-mapper=*
+    - -fmodules-ts
+    - -fdeps-format=*
+    - -fdeps-file=*
+    - -fdeps-target=*

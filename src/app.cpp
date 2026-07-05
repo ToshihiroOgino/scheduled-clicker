@@ -5,7 +5,6 @@
 
 #include "alarm.h"
 #include "ir.h"
-#include "server.h"
 #include "time.h"
 
 #define TASK_EXECUTE_AT_HOUR 7
