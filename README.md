@@ -41,11 +41,11 @@ WebUI
   - タスクリスト
   - 信号の追加、削除ボタン
   - タスクの追加、削除ボタン
-- /api/ir/send?signal_id: 指定された信号を送信する
+- /api/ir/send?signal_name: 指定された信号を送信する
 - /api/ir/record?signal_name: 赤外線信号を記録する
-- /api/ir/delete?signal_id: 赤外線信号を削除する
-- /api/task/create?task_name,cron_expr,signal_id: 定時実行タスクを作成する
-- /api/task/delete?task_id: 定時実行タスクを削除する
+- /api/ir/delete?signal_name: 赤外線信号を削除する
+- /api/task/create?task_name,cron_expr,signal_name: 定時実行タスクを作成する
+- /api/task/delete?task_name: 定時実行タスクを削除する
 
 ## 部品
 

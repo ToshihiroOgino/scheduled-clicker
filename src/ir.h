@@ -2,14 +2,40 @@
 #define IR_H_
 
 #include <array>
+#include <map>
 #include <pico/sync.h>
 #include <pico/types.h>
+#include <string>
+#include <vector>
 
+#define __RECORD_TIMEOUT_CHECK_INTERVAL_MS 100
+#define __RECORD_TIMEOUT_US (5000 * 1000)
+#define __MAX_RECORD_TOTAL_DURATION_US (500 * 1000)
+#define __MAX_SIGNAL_DATA_LEN 256
+
+typedef struct signal_record_buffer {
+	mutex_t mtx;
+	uint pin;
+	uint64_t begin_at;
+	uint64_t data[__MAX_SIGNAL_DATA_LEN];
+	uint data_len;
+	uint edge_count;
+} __signal_record_buffer_t;
+extern __signal_record_buffer_t __record_buffer;
+
+enum class IrResult {
+	OK,
+	ERR_DUPE_NAME,
+	ERR_TIMEOUT,
+	ERR_NOT_FOUND,
+	ERR_TOO_MANY_EDGES,
+};
 class IR {
 private:
+	const uint sensor_pin;
 	const uint pwm_pin;
 	const uint pwm_slice;
-	const uint16_t pwm_wrap;
+	const uint pwm_wrap;
 	const std::array<int, 136> signal_data = {
 	    0,      9004,   13482,  14074,  14611,  15202,  16861,  17478,  17989,
 	    18605,  20239,  20830,  22490,  23081,  23618,  24209,  24746,  25337,
@@ -26,12 +52,12 @@ private:
 	    151880, 152472, 153009, 153601, 154136, 154729, 155264, 155856, 156391,
 	    156983, 157518, 158111, 159769, 160362, 162020, 162611, 163147, 163739,
 	    165398, 165989, 167648, 168240, 169898, 170491, 172150, 172742, 174400,
-	    174993,
-	};
+	    174993};
 	mutex_t mtx;
+	std::map<std::string, std::vector<uint32_t>> signal_data_map;
 
 public:
-	IR(uint pwm_pin);
+	IR(uint sensor_pin, uint pwm_pin);
 	~IR();
 	/**
 	 * \brief Play the IR signal
@@ -39,6 +65,9 @@ public:
 	 * issues
 	 */
 	int play();
+	IrResult record_signal(const std::string &name);
+	IrResult play_signal(const std::string &name);
+	IrResult delete_signal(const std::string &name);
 };
 
 extern IR *ir_instance;
