@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <sys/time.h>
+#include <time.h>
 
 // Common settings used in most of the pico_w examples
 // (see https://www.nongnu.org/lwip/2_1_x/group__lwip__opts.html for details)
@@ -93,9 +94,10 @@
 
 #define LWIP_HTTPD_CGI 1
 #define LWIP_HTTPD_SSI 1
-#define LWIP_HTTPD_DYNAMIC_HEADERS 1
+#define LWIP_HTTPD_DYNAMIC_HEADERS 0
+#define LWIP_HTTPD_SUPPORT_POST 1
+#define LWIP_HTTPD_CUSTOM_FILES 1
 #define HTTPD_USE_CUSTOM_FSDATA 1
-
 #define HTTPD_USE_MEM_POOL 1
 #define MEMP_NUM_PARALLEL_HTTPD_CONNS 16
 #define MEMP_NUM_PARALLEL_HTTPD_SSI_CONNS 16

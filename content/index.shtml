@@ -1,8 +1,13 @@
-<header>
-  <title>Scheduled Clicker</title>
-</header>
+<!DOCTYPE html>
+<html>
+  <header>
+    <title>Scheduled Clicker</title>
+  </header>
 
-<body>
-  <h1>Scheduled Clicker</h1>
-  <p><!--#timestamp--></p>
-</body>
+  <body>
+    <h1>Scheduled Clicker</h1>
+    <p>
+      <!--#time-->
+    </p>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 #include "server.h"
 
+#include "lwipopts.h"
+
 #include "lwip/apps/mdns.h"
 #include "lwip/apps/sntp.h"
 #include "pico/cyw43_arch.h"
