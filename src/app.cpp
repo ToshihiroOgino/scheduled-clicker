@@ -43,6 +43,7 @@ void _update_watchdog_task() {
 }
 
 void init_watchdog() {
+	alarm_pool_init_default();
 	if (WATCHDOG_UPDATE_INTERVAL_MS >= WATCHDOG_INTERVAL_MS) {
 		safe_printf("warning: WATCHDOG_INTERVAL_MS is smaller than "
 		            "WATCHDOG_UPDATE_INTERVAL_MS, watchdog will not be updated in "

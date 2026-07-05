@@ -6,7 +6,6 @@
 
 extern critical_section_t *__alarm_cs;
 
-void init_alarm();
 void set_alarm_at(int hour, int minute, int second,
                   std::function<void()> alarm_fn);
 void set_alarm_after(int delay_ms, std::function<void()> alarm_fn);
