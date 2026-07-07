@@ -16,6 +16,8 @@ IR::IR(uint sensor_pin, uint pwm_pin)
       pwm_slice(pwm_gpio_to_slice_num(pwm_pin)),
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
 	mutex_init(&mtx);
+
+	// Initialize the record buffer
 	__record_buffer.pin = sensor_pin;
 	__record_buffer.data_len = 0;
 	mutex_init(&__record_buffer.mtx);
@@ -83,7 +85,11 @@ static bool record_watcher_callback(__unused repeating_timer_t *rt) {
 
 IrResult IR::record_signal(const std::string &name) {
 	mutex_enter_blocking(&mtx);
-	if (signal_data_map.find(name) != signal_data_map.end()) {
+
+	if (signal_data_map.size() >= __MAX_RECORD_ENTRYS) {
+		mutex_exit(&mtx);
+		return IrResult::ERR_ENTRY_ALREADY_FULL;
+	} else if (signal_data_map.find(name) != signal_data_map.end()) {
 		mutex_exit(&mtx);
 		return IrResult::ERR_DUPE_NAME;
 	}

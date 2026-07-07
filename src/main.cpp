@@ -1,3 +1,4 @@
+#include "hardware/sync.h"
 #include "hardware/watchdog.h"
 #include "pico/cyw43_arch.h"
 #include <cstring>
@@ -34,6 +35,7 @@ int main() {
 	cyw43_arch_enable_sta_mode();
 	printf("Connecting to Wi-Fi...\n");
 	if (cyw43_arch_wifi_connect_timeout_ms(WIFI_SSID, WIFI_PASSWORD,
+
 	                                       CYW43_AUTH_WPA2_AES_PSK, 30000)) {
 		printf("failed to connect.\n");
 		return 1;
@@ -50,8 +52,8 @@ int main() {
 
 	start_httpd_server();
 
-	// init_sntp_client();
-	// register_regular_task();
+	init_sntp_client();
+	register_regular_task();
 
 	auto ir = new IR(GPIO_SENSOR_PIN, GPIO_PWM_PIN);
 
@@ -64,8 +66,8 @@ int main() {
 	std::string name = "aaa";
 
 	while (true) {
+		// __nop();
 		printf("> ");
-		// fgets(buf, buf_size, stdin);
 		scanf("%s", buf);
 		if (strcmp(buf, "record") == 0) {
 			const auto res = ir->record_signal(name);
@@ -76,8 +78,11 @@ int main() {
 		} else if (strcmp(buf, "delete") == 0) {
 			const auto res = ir->delete_signal(name);
 			printf("Delete result: %d\n", static_cast<int>(res));
+		} else if (strcmp(buf, "aaa") == 0) {
+			const auto res = ir->play();
+			printf("Play result: %d\n", res);
 		} else {
-			printf("Unknown command: %s", buf);
+			printf("Unknown command: %s\n", buf);
 		}
 	}
 }

@@ -12,6 +12,7 @@
 #define __RECORD_TIMEOUT_US (5000 * 1000)
 #define __MAX_RECORD_TOTAL_DURATION_US (500 * 1000)
 #define __MAX_SIGNAL_DATA_LEN 256
+#define __MAX_RECORD_ENTRYS 12
 
 typedef struct signal_record_buffer {
 	mutex_t mtx;
@@ -29,6 +30,7 @@ enum class IrResult {
 	ERR_TIMEOUT,
 	ERR_NOT_FOUND,
 	ERR_TOO_MANY_EDGES,
+	ERR_ENTRY_ALREADY_FULL,
 };
 class IR {
 private:
