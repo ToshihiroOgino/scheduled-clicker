@@ -1,8 +1,6 @@
 #include "alarm.h"
 
-#include "hardware/uart.h"
-#include "pico/time.h"
-#include <cstring>
+#include <pico/time.h>
 #include <time.h>
 
 void set_alarm_at(int hour, int minute, int second,
@@ -43,20 +41,4 @@ void set_alarm_after(int delay_ms, std::function<void()> alarm_fn) {
 		    return 0;
 	    },
 	    (void *)fn_ptr, true);
-}
-
-critical_section_t *__alarm_cs = nullptr;
-
-void _init_critical_section_once() {
-	if (__alarm_cs == nullptr) {
-		__alarm_cs = new critical_section_t;
-		critical_section_init(__alarm_cs);
-	}
-}
-// A thread-safe printf function that can be called from an alarm callback
-void safe_printf(const char *format, ...) {
-	_init_critical_section_once();
-	critical_section_enter_blocking(__alarm_cs);
-	uart_write_blocking(uart_default, (const uint8_t *)format, strlen(format));
-	critical_section_exit(__alarm_cs);
 }

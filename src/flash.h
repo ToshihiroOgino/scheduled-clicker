@@ -1,7 +1,7 @@
 #ifndef FLASH_H_
 #define FLASH_H_
 
-#include "pico/stdlib.h"
+#include <pico/stdlib.h>
 #include <stdio.h>
 
 void print_flash_info() {

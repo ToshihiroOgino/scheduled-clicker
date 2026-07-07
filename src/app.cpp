@@ -1,11 +1,11 @@
 #include "app.h"
 
-#include "hardware/watchdog.h"
-#include "stdio.h"
-
 #include "alarm.h"
 #include "ir.h"
-#include "time.h"
+#include "util.h"
+#include <hardware/watchdog.h>
+#include <stdio.h>
+#include <time.h>
 
 #define TASK_EXECUTE_AT_HOUR 7
 
@@ -15,8 +15,9 @@
 void _regular_task() {
 	set_alarm_at(TASK_EXECUTE_AT_HOUR, 0, 0, []() {
 		safe_printf("Regular task triggered!\n");
+		const auto ir = IR::get_instance();
 		for (int i = 0; i < 5; i++) {
-			ir_instance->play();
+			ir->play();
 		}
 		_regular_task();
 	});

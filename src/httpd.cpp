@@ -1,9 +1,9 @@
 #include "httpd.h"
 
-#include "lwip/apps/httpd.h"
-#include "time.h"
 #include <cstring>
+#include <lwip/apps/httpd.h>
 #include <stdio.h>
+#include <time.h>
 
 #define __INDEX_SHTML "/index.shtml"
 #define __EMPTY_HTML "/empty.html"

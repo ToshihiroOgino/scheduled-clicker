@@ -14,6 +14,9 @@
 #define __MAX_SIGNAL_DATA_LEN 256
 #define __MAX_RECORD_ENTRYS 12
 
+#define __IR_PWM_PIN 15
+#define __IR_SENSOR_PIN 16
+
 typedef struct signal_record_buffer {
 	mutex_t mtx;
 	uint pin;
@@ -22,7 +25,6 @@ typedef struct signal_record_buffer {
 	uint data_len;
 	uint edge_count;
 } __signal_record_buffer_t;
-extern __signal_record_buffer_t __record_buffer;
 
 enum class IrResult {
 	OK,
@@ -57,10 +59,18 @@ private:
 	    174993};
 	mutex_t mtx;
 	std::map<std::string, std::vector<uint32_t>> signal_data_map;
+	IR();
+	~IR();
 
 public:
-	IR(uint sensor_pin, uint pwm_pin);
-	~IR();
+	IR(const IR &) = delete;
+	IR &operator=(const IR &) = delete;
+	/**
+	 * \brief Get the singleton instance of the IR class. If not exists, it
+	 * create a new instance.
+	 * \return A pointer to the IR instance
+	 */
+	static IR *get_instance();
 	/**
 	 * \brief Play the IR signal
 	 * \return The number of state changes that were not played due to timing
@@ -71,7 +81,5 @@ public:
 	IrResult play_signal(const std::string &name);
 	IrResult delete_signal(const std::string &name);
 };
-
-extern IR *ir_instance;
 
 #endif /* IR_H_ */

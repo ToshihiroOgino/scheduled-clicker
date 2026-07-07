@@ -1,23 +1,22 @@
-#include "hardware/sync.h"
-#include "hardware/watchdog.h"
-#include "pico/cyw43_arch.h"
-#include <cstring>
-#include <stdio.h>
-
 #include "app.h"
 #include "env.h"
 #include "flash.h"
 #include "httpd.h"
 #include "ir.h"
 #include "server.h"
-
-#define GPIO_PWM_PIN 15
-#define GPIO_SENSOR_PIN 16
-
-IR *ir_instance = nullptr;
+#include "util.h"
+#include <cstring>
+#include <hardware/sync.h>
+#include <hardware/watchdog.h>
+#include <pico/cyw43_arch.h>
+#include <stdio.h>
 
 int main() {
 	stdio_init_all();
+
+	// Initialize the critical section used by safe_printf() before anything can
+	// call it (alarm callbacks run in interrupt context).
+	init_safe_printf();
 
 	if (watchdog_enable_caused_reboot()) {
 		printf("Rebooted by Watchdog!\n");
@@ -55,7 +54,7 @@ int main() {
 	init_sntp_client();
 	register_regular_task();
 
-	auto ir = new IR(GPIO_SENSOR_PIN, GPIO_PWM_PIN);
+	auto ir = IR::get_instance();
 
 	printf("Boot complete.\n");
 

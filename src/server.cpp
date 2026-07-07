@@ -1,10 +1,9 @@
 #include "server.h"
 
-#include "lwip/apps/mdns.h"
-#include "lwip/apps/sntp.h"
-#include "pico/cyw43_arch.h"
-
 #include "env.h"
+#include <lwip/apps/mdns.h>
+#include <lwip/apps/sntp.h>
+#include <pico/cyw43_arch.h>
 
 int init_mdns_service() {
 #if LWIP_MDNS_RESPONDER

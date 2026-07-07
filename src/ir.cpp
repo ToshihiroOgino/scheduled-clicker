@@ -1,18 +1,30 @@
 #include "ir.h"
 
-#include "hardware/clocks.h"
-#include "hardware/gpio.h"
-#include "hardware/pwm.h"
-#include "hardware/timer.h"
+#include <hardware/clocks.h>
+#include <hardware/gpio.h>
+#include <hardware/pwm.h>
+#include <hardware/timer.h>
+#include <pico/mutex.h>
 
 #define __GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE)
 
+auto_init_mutex(instance_mtx);
+IR *IR::get_instance() {
+	static IR *__instance = nullptr;
+	mutex_enter_blocking(&instance_mtx);
+	if (__instance == nullptr) {
+		__instance = new IR();
+	}
+	mutex_exit(&instance_mtx);
+	return __instance;
+}
+
 void sensor_irq_handler(uint gpio, uint32_t events);
 
-__signal_record_buffer_t __record_buffer;
+static __signal_record_buffer_t __record_buffer;
 
-IR::IR(uint sensor_pin, uint pwm_pin)
-    : sensor_pin(sensor_pin), pwm_pin(pwm_pin),
+IR::IR()
+    : sensor_pin(__IR_SENSOR_PIN), pwm_pin(__IR_PWM_PIN),
       pwm_slice(pwm_gpio_to_slice_num(pwm_pin)),
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
 	mutex_init(&mtx);
