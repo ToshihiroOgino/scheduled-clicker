@@ -5,3 +5,6 @@ CompileFlags:
     - -fdeps-format=*
     - -fdeps-file=*
     - -fdeps-target=*
+  Add:
+    # For __wfe implicit declaration
+    - -Wno-implicit-function-declaration
