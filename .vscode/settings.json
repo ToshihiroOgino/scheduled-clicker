@@ -46,7 +46,6 @@
     "raspberry-pi-pico.ninjaPath": "${HOME}/.pico-sdk/ninja/v1.12.1/ninja",
     "C_Cpp.intelliSenseEngine": "disabled",
     "clangd.arguments": [
-        "--compile-commands-dir=${workspaceFolder}/build",
         "--query-driver=${userHome}/.pico-sdk/toolchain/**/bin/arm-none-eabi-*",
         "--background-index",
         "--header-insertion=never",

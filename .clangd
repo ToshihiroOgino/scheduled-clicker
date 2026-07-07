@@ -1,4 +1,7 @@
 CompileFlags:
+  # Root (Pico firmware) build database. lib/httpd has its own .clangd pointing
+  # at its host build, so each subtree resolves its own compile_commands.json.
+  CompilationDatabase: build
   Remove:
     - -fmodule-mapper=*
     - -fmodules-ts
