@@ -1,0 +1,5 @@
+{
+  "plugins": ["prettier-plugin-embed"],
+  "embeddedLanguageFormatting": "auto",
+  "htmlWhitespaceSensitivity": "css"
+}

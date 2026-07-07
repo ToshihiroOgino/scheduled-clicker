@@ -45,6 +45,13 @@
     "raspberry-pi-pico.cmakePath": "${HOME}/.pico-sdk/cmake/v3.31.5/bin/cmake",
     "raspberry-pi-pico.ninjaPath": "${HOME}/.pico-sdk/ninja/v1.12.1/ninja",
     "C_Cpp.intelliSenseEngine": "disabled",
+    "[typescript]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "[javascript]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "prettier.prettierPath": "./front/node_modules/prettier",
     "clangd.arguments": [
         "--query-driver=${userHome}/.pico-sdk/toolchain/**/bin/arm-none-eabi-*",
         "--background-index",

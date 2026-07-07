@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "prettier": "^3.9.4",
+    "prettier-plugin-embed": "^0.5.1",
     "typescript": "~6.0.2",
     "vite": "^8.1.1"
   }
