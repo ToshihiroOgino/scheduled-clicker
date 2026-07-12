@@ -1,5 +1,0 @@
-# Files under lib/httpd are a native Windows host build, not the Pico firmware.
-# Point clangd at this project's own compile_commands.json (in ./build) instead
-# of the root Pico build database.
-CompileFlags:
-  CompilationDatabase: build

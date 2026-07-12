@@ -40,11 +40,11 @@ const char *task_delete_cgi(int iIndex, int iNumParams, char *pcParam[],
 
 const tCGI cgi_handler[] = {
     {"/", index_cgi_handler},
-    {"/api/ir/send", ir_send_cgi},
-    {"/api/ir/record", ir_record_cgi},
-    {"/api/ir/delete", ir_delete_cgi},
-    {"/api/task/create", task_create_cgi},
-    {"/api/task/delete", task_delete_cgi},
+    // {"/api/ir/send", ir_send_cgi},
+    // {"/api/ir/record", ir_record_cgi},
+    // {"/api/ir/delete", ir_delete_cgi},
+    // {"/api/task/create", task_create_cgi},
+    // {"/api/task/delete", task_delete_cgi},
 };
 const size_t num_cgi_handlers = sizeof(cgi_handler) / sizeof(cgi_handler[0]);
 

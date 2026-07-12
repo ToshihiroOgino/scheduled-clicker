@@ -1,7 +1,7 @@
 #include "app.h"
 #include "env.h"
 #include "flash.h"
-#include "httpd.h"
+#include "httpd/httpd.h"
 #include "ir.h"
 #include "server.h"
 #include "util.h"
@@ -51,8 +51,8 @@ int main() {
 
 	start_httpd_server();
 
-	init_sntp_client();
-	register_regular_task();
+	// init_sntp_client();
+	// register_regular_task();
 
 	auto ir = IR::get_instance();
 
