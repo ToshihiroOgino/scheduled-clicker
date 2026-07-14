@@ -50,6 +50,6 @@ void init_watchdog() {
 		            "WATCHDOG_UPDATE_INTERVAL_MS, watchdog will not be updated in "
 		            "time and will trigger a reboot!\n");
 	}
-	watchdog_enable(WATCHDOG_INTERVAL_MS, 0);
+	watchdog_enable(WATCHDOG_INTERVAL_MS, 1);
 	_update_watchdog_task();
 }

@@ -56,32 +56,32 @@ int main() {
 
 	auto ir = IR::get_instance();
 
-	printf("Boot complete.\n");
-
 	print_flash_info();
+
+	printf("Boot complete.\n");
 
 	const size_t buf_size = 256;
 	char buf[buf_size];
 	std::string name = "aaa";
 	while (true) {
-		// __wfe();
-		printf("Enter command (record/play/delete/aaa): ");
-		printf("> ");
-		scanf("%s", buf);
-		if (strcmp(buf, "record") == 0) {
-			const auto res = ir->record_signal(name);
-			printf("Record result: %d\n", static_cast<int>(res));
-		} else if (strcmp(buf, "play") == 0) {
-			const auto res = ir->play_signal(name);
-			printf("Play result: %d\n", static_cast<int>(res));
-		} else if (strcmp(buf, "delete") == 0) {
-			const auto res = ir->delete_signal(name);
-			printf("Delete result: %d\n", static_cast<int>(res));
-		} else if (strcmp(buf, "a") == 0) {
-			const auto res = ir->play();
-			printf("Play result: %d\n", res);
-		} else {
-			printf("Unknown command: %s\n", buf);
-		}
+		__wfe();
+		// printf("Enter command (record/play/delete/aaa): ");
+		// printf("> ");
+		// scanf("%s", buf);
+		// if (strcmp(buf, "record") == 0) {
+		// 	const auto res = ir->record_signal(name);
+		// 	printf("Record result: %d\n", static_cast<int>(res));
+		// } else if (strcmp(buf, "play") == 0) {
+		// 	const auto res = ir->play_signal(name);
+		// 	printf("Play result: %d\n", static_cast<int>(res));
+		// } else if (strcmp(buf, "delete") == 0) {
+		// 	const auto res = ir->delete_signal(name);
+		// 	printf("Delete result: %d\n", static_cast<int>(res));
+		// } else if (strcmp(buf, "a") == 0) {
+		// 	const auto res = ir->play();
+		// 	printf("Play result: %d\n", res);
+		// } else {
+		// 	printf("Unknown command: %s\n", buf);
+		// }
 	}
 }

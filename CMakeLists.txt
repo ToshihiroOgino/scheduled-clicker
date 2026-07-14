@@ -61,6 +61,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ENV_FILE})
 file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
 add_executable(scheduled-clicker ${SOURCE_FILES})
 
+set_source_files_properties(
+    ${CMAKE_CURRENT_LIST_DIR}/src/httpd/post_handler.cpp
+    PROPERTIES COMPILE_OPTIONS "-Wno-psabi"
+)
+
 file(GLOB_RECURSE MODULE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cppm)
 target_sources(
     scheduled-clicker

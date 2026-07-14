@@ -60,8 +60,8 @@ err_t httpd_post_receive_data(void *connection, struct pbuf *p) {
 
 	if (session_it->second.payload.size() + p->len <= MAX_POST_PAYLOAD_SIZE) {
 		session_it->second.payload.insert(session_it->second.payload.end(),
-		                               (uint8_t *)p->payload,
-		                               (uint8_t *)p->payload + p->len);
+		                                  (uint8_t *)p->payload,
+		                                  (uint8_t *)p->payload + p->len);
 	}
 	pbuf_free(p);
 	return ERR_OK;
@@ -73,6 +73,10 @@ void httpd_post_finished(void *connection, char *response_uri,
 	if (session_it == sessions.end()) {
 		snprintf(response_uri, response_uri_len, NOT_FOUND_RESPONSE_URI);
 		return;
+	}
+	if (session_it->second.handler != nullptr) {
+		session_it->second.handler(session_it->second.payload,
+		                           session_it->second.response_body);
 	}
 	snprintf(response_uri, response_uri_len, "%s/%p",
 	         session_it->second.uri.c_str(), connection);
