@@ -82,9 +82,6 @@ pico_set_lwip_httpd_content(pico_httpd_content INTERFACE ${HTTP_FILES})
 pico_enable_stdio_uart(scheduled-clicker 1)
 pico_enable_stdio_usb(scheduled-clicker 0)
 
-# Add the standard library to the build
-target_link_libraries(scheduled-clicker pico_stdlib)
-
 # Add the standard include files to the build
 target_include_directories(
     scheduled-clicker
@@ -95,9 +92,18 @@ target_include_directories(
         ${CMAKE_CURRENT_BINARY_DIR}
 )
 
+include(FetchContent)
+FetchContent_Declare(
+    json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+)
+FetchContent_MakeAvailable(json)
+
 # Add any user requested libraries
 target_link_libraries(
     scheduled-clicker
+    pico_stdlib
     pico_cyw43_arch_lwip_threadsafe_background
     hardware_pwm
     hardware_watchdog
@@ -105,6 +111,7 @@ target_link_libraries(
     pico_lwip_mdns
     pico_lwip_sntp
     pico_httpd_content
+    nlohmann_json::nlohmann_json
 )
 
 pico_add_extra_outputs(scheduled-clicker)
