@@ -8,14 +8,14 @@
 
 #define __GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE)
 
-auto_init_mutex(instance_mtx);
+auto_init_mutex(mtx);
 IR *IR::get_instance() {
 	static IR *__instance = nullptr;
-	mutex_enter_blocking(&instance_mtx);
+	mutex_enter_blocking(&mtx);
 	if (__instance == nullptr) {
 		__instance = new IR();
 	}
-	mutex_exit(&instance_mtx);
+	mutex_exit(&mtx);
 	return __instance;
 }
 

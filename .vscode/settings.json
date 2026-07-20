@@ -57,5 +57,8 @@
         "--background-index",
         "--header-insertion=never",
         "--experimental-modules-support"
+    ],
+    "cSpell.words": [
+        "CFLASH"
     ]
 }

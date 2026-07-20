@@ -27,6 +27,9 @@ endif()
 # ====================================================================================
 set(PICO_BOARD pico2_w CACHE STRING "Board type")
 
+# Allow try-catch for croncpp library, which is used for scheduling tasks
+set(PICO_CXX_ENABLE_EXCEPTIONS 1)
+
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
@@ -99,6 +102,7 @@ target_include_directories(
 )
 
 include(FetchContent)
+
 FetchContent_Declare(
     json
     GIT_REPOSITORY https://github.com/nlohmann/json.git
@@ -106,18 +110,27 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(json)
 
+FetchContent_Declare(
+    croncpp
+    GIT_REPOSITORY https://github.com/mariusbancila/croncpp.git
+    GIT_TAG v2023.03.30
+)
+FetchContent_MakeAvailable(croncpp)
+
 # Add any user requested libraries
 target_link_libraries(
     scheduled-clicker
-    pico_stdlib
-    pico_cyw43_arch_lwip_threadsafe_background
-    hardware_pwm
-    hardware_watchdog
-    pico_lwip_http
-    pico_lwip_mdns
-    pico_lwip_sntp
-    pico_httpd_content
-    nlohmann_json::nlohmann_json
+    PRIVATE
+        pico_stdlib
+        pico_cyw43_arch_lwip_threadsafe_background
+        hardware_pwm
+        hardware_watchdog
+        pico_lwip_http
+        pico_lwip_mdns
+        pico_lwip_sntp
+        pico_httpd_content
+        nlohmann_json::nlohmann_json
+        croncpp
 )
 
 pico_add_extra_outputs(scheduled-clicker)
