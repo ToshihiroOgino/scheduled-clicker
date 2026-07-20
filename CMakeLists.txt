@@ -59,10 +59,15 @@ endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/env.h" ${ENV_HEADER_CONTENT})
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ENV_FILE})
 
-# Add executable. Default name is the project name, version 0.1
+# ============================================================================
+# Application code as a static library, shared by the app executable and the
+# on-target unit tests (see test/). main.cpp is excluded so the test runner can
+# provide its own main().
+# ============================================================================
 
 file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
-add_executable(scheduled-clicker ${SOURCE_FILES})
+list(REMOVE_ITEM SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/main.cpp)
+add_library(scheduled-clicker-lib STATIC ${SOURCE_FILES})
 
 # Suppress the nlohmann::json warning about ABI compatibility
 set_source_files_properties(
@@ -72,12 +77,9 @@ set_source_files_properties(
 
 file(GLOB_RECURSE MODULE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cppm)
 target_sources(
-    scheduled-clicker
+    scheduled-clicker-lib
     PUBLIC FILE_SET CXX_MODULES FILES ${MODULE_FILES}
 )
-
-pico_set_program_name(scheduled-clicker "scheduled-clicker")
-pico_set_program_version(scheduled-clicker "0.1")
 
 pico_add_library(pico_httpd_content NOFLAG)
 file(
@@ -87,14 +89,11 @@ file(
 )
 pico_set_lwip_httpd_content(pico_httpd_content INTERFACE ${HTTP_FILES})
 
-# Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(scheduled-clicker 1)
-pico_enable_stdio_usb(scheduled-clicker 0)
-
-# Add the standard include files to the build
+# Include dirs are PUBLIC so both the app executable and the test target inherit
+# them (source headers, lwIP opts, generated/env.h).
 target_include_directories(
-    scheduled-clicker
-    PRIVATE
+    scheduled-clicker-lib
+    PUBLIC
         ${CMAKE_CURRENT_LIST_DIR}/src
         ${CMAKE_CURRENT_LIST_DIR}/opts
         ${CMAKE_CURRENT_BINARY_DIR}/generated
@@ -117,10 +116,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(croncpp)
 
-# Add any user requested libraries
+FetchContent_Declare(
+    unity
+    GIT_REPOSITORY https://github.com/throwtheswitch/unity.git
+    GIT_TAG v2.7.0
+)
+FetchContent_MakeAvailable(unity)
+
+# PUBLIC so linked libraries propagate to the app executable and the tests.
 target_link_libraries(
-    scheduled-clicker
-    PRIVATE
+    scheduled-clicker-lib
+    PUBLIC
         pico_stdlib
         pico_cyw43_arch_lwip_threadsafe_background
         hardware_pwm
@@ -133,4 +139,27 @@ target_link_libraries(
         croncpp
 )
 
+# ============================================================================
+# Application executable. Default name is the project name, version 0.1
+# ============================================================================
+
+add_executable(scheduled-clicker ${CMAKE_CURRENT_LIST_DIR}/src/main.cpp)
+target_link_libraries(scheduled-clicker PRIVATE scheduled-clicker-lib)
+
+pico_set_program_name(scheduled-clicker "scheduled-clicker")
+pico_set_program_version(scheduled-clicker "0.1")
+
+# Modify the below lines to enable/disable output over UART/USB
+pico_enable_stdio_uart(scheduled-clicker 1)
+pico_enable_stdio_usb(scheduled-clicker 0)
+
 pico_add_extra_outputs(scheduled-clicker)
+
+# ============================================================================
+# On-target unit tests (Unity). Off by default; enable with -DBUILD_TESTS=ON.
+# ============================================================================
+
+option(BUILD_TESTS "Build on-target unit tests" OFF)
+if(BUILD_TESTS)
+    add_subdirectory(test)
+endif()
