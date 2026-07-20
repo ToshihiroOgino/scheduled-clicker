@@ -57,8 +57,6 @@ int main() {
 	auto ir = IR::get_instance();
 	auto task_manager = TaskManager::get_instance();
 
-	print_flash_info();
-
 	printf("Boot complete.\n");
 
 	const size_t buf_size = 256;
