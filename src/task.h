@@ -2,14 +2,15 @@
 #define TASK_H_
 
 #include <croncpp.h>
+#include <functional>
 #include <map>
 #include <pico/mutex.h>
 #include <string>
 
 typedef struct __task {
 	std::string name;
-	std::string cron_expr;
-	cron::cronexpr cron;
+	cron::cronexpr cron_expr;
+	std::function<void()> callback;
 } task_t;
 
 class TaskManager {
@@ -22,6 +23,9 @@ public:
 	TaskManager(const TaskManager &) = delete;
 	TaskManager &operator=(const TaskManager &) = delete;
 	static TaskManager *get_instance();
+	void tick(time_t now);
+	task_t *register_task(const std::string &name, const std::string &cron_expr,
+	                      std::function<void()> callback);
 };
 
 #endif /* TASK_H_ */

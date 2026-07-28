@@ -1,3 +1,5 @@
+#define DEBUG_ENABLED 1
+
 #include "app.h"
 #include "env.h"
 #include "flash.h"

@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <unity.h>
 
-void test_flash_write_read_roundtrip(void) {
+void test_flash_write_read_roundtrip() {
 	const uint8_t pattern[4] = {'U', 'N', 'I', 'T'};
 
 	// write_flash / read_flash return 0 (PICO_OK) on success.

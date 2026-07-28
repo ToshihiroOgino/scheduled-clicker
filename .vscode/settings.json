@@ -59,6 +59,7 @@
         "--experimental-modules-support"
     ],
     "cSpell.words": [
-        "CFLASH"
+        "CFLASH",
+        "cronexpr"
     ]
 }

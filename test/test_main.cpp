@@ -9,8 +9,9 @@
 #include <unity.h>
 
 // Test cases, defined in the sibling translation units.
-void test_sanity_addition(void);
-void test_flash_write_read_roundtrip(void);
+void test_sanity_addition();
+void test_flash_write_read_roundtrip();
+void test_task_manager();
 
 // Unity requires these two hooks; they run before/after every test case.
 void setUp(void) {}
@@ -28,6 +29,7 @@ int main() {
 	UNITY_BEGIN();
 	RUN_TEST(test_sanity_addition);
 	RUN_TEST(test_flash_write_read_roundtrip);
+	RUN_TEST(test_task_manager);
 	const int failures = UNITY_END();
 
 	printf("===== done (failures=%d) =====\n", failures);
