@@ -20,16 +20,19 @@ TaskManager::TaskManager() { tasks = std::map<std::string, task_t>(); }
 void TaskManager::tick(time_t now) {
 	mutex_enter_blocking(&mtx);
 	for (auto &task : tasks) {
-		if (cron::cron_next(task.second.cron_expr, now) == now) {
+		const auto next_exec_time =
+		    cron::cron_next(task.second.cron_expr, last_tick);
+		if (next_exec_time <= now) {
 			task.second.callback();
 		}
 	}
+	last_tick = now;
 	mutex_exit(&mtx);
 }
 
-task_t *TaskManager::register_task(const std::string &name,
-                                   const std::string &cron_str,
-                                   std::function<void()> callback) {
+const task_t *TaskManager::register_task(const std::string &name,
+                                         const std::string &cron_str,
+                                         std::function<void()> callback) {
 	mutex_enter_blocking(&mtx);
 	if (tasks.find(name) != tasks.end()) {
 		mutex_exit(&mtx);
@@ -46,12 +49,11 @@ task_t *TaskManager::register_task(const std::string &name,
 		            name.c_str(), cron_str.c_str(), e.what());
 		return nullptr;
 	}
-	task_t task = {
+	tasks[name] = {
 	    .name = name,
 	    .cron_expr = expr,
 	    .callback = callback,
 	};
-	tasks[name] = task;
 
 	mutex_exit(&mtx);
 	return &tasks[name];

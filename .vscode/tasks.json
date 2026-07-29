@@ -139,8 +139,6 @@
                 "reveal": "always",
                 "panel": "dedicated"
             },
-            "dependsOn": "Configure Tests",
-            "dependsOrder": "sequence",
             "windows": {
                 "command": "${env:USERPROFILE}/.pico-sdk/ninja/v1.12.1/ninja.exe"
             }

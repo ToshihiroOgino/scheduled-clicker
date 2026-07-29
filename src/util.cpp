@@ -1,6 +1,7 @@
 #include "util.h"
 
 #include <stdexcept>
+#include <stdio.h>
 
 #ifdef DEBUG_ENABLED
 #include <cstring>
