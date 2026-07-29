@@ -14,12 +14,6 @@ typedef std::function<void(const std::vector<uint8_t> &payload,
                            std::string &response_json)>
     post_handler_t;
 
-extern const post_handler_t ir_send_handler;
-extern const post_handler_t ir_record_handler;
-extern const post_handler_t ir_delete_handler;
-extern const post_handler_t task_create_handler;
-extern const post_handler_t task_delete_handler;
-
 extern const std::unordered_map<std::string, const post_handler_t>
     post_handlers;
 
