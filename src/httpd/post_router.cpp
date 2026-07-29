@@ -8,19 +8,11 @@
 #include <unordered_map>
 #include <vector>
 
-const std::unordered_map<std::string, const post_handler_t> post_handlers = {
-    {"/api/ir/send", ir_send_handler},
-    {"/api/ir/record", ir_record_handler},
-    {"/api/ir/delete", ir_delete_handler},
-    {"/api/task/create", task_create_handler},
-    {"/api/task/delete", task_delete_handler},
-};
-
 typedef struct __session {
 	const std::string uri;
 	const post_handler_t handler;
 	std::vector<uint8_t> payload = {};
-	std::string response_body = "{\"status\": \"ok\"}";
+	std::string response_json;
 } session_t;
 
 std::unordered_map<void *, session_t> sessions;
@@ -76,16 +68,23 @@ void httpd_post_finished(void *connection, char *response_uri,
 	}
 	if (session_it->second.handler != nullptr) {
 		session_it->second.handler(session_it->second.payload,
-		                           session_it->second.response_body);
+		                           session_it->second.response_json);
+	} else {
+		printf("No handler found for URI: %s\n", session_it->second.uri.c_str());
 	}
+	// URI format: /endpoint/<connection_pointer>
 	snprintf(response_uri, response_uri_len, "%s/%p",
 	         session_it->second.uri.c_str(), connection);
 }
 
 int fs_open_custom(struct fs_file *file, const char *name) {
 	if (file == nullptr || name == nullptr) {
+		// If the file or name is null, return 0 to indicate there is no custom file
+		// to open.
 		return 0;
 	}
+
+	// Parse the URI to get the connection pointer
 	const auto idx = std::string(name).find_last_of('/');
 	if (idx == std::string::npos) {
 		return 0;
@@ -94,7 +93,6 @@ int fs_open_custom(struct fs_file *file, const char *name) {
 	if (!is_post_endpoint_exists(prefix.c_str())) {
 		return 0;
 	}
-
 	const auto identifier = std::string(name).substr(idx + 1);
 	void *connection =
 	    reinterpret_cast<void *>(strtoull(identifier.c_str(), nullptr, 16));
@@ -103,16 +101,16 @@ int fs_open_custom(struct fs_file *file, const char *name) {
 		return 0;
 	}
 
-	const std::string body =
+	const std::string data =
 	    std::format("HTTP/1.0 200 OK\n"
 	                "Content-Type: text/json\n"
 	                "Content-Length: {}\n"
 	                "\n"
 	                "{}",
-	                session_it->second.response_body.length(),
-	                session_it->second.response_body.c_str());
-	file->data = body.c_str();
-	file->len = body.length();
+	                session_it->second.response_json.length(),
+	                session_it->second.response_json.c_str());
+	file->data = data.c_str();
+	file->len = data.length();
 	file->index = file->len;
 	file->flags = FS_FILE_FLAGS_HEADER_INCLUDED | FS_FILE_FLAGS_CUSTOM;
 	sessions.erase(session_it);

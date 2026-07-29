@@ -196,3 +196,22 @@ void sensor_irq_handler(uint gpio, uint32_t events) {
 	}
 	__record_buffer.edge_count++;
 }
+
+std::string ir_result_to_string(IrResult res) {
+	switch (res) {
+	case IrResult::OK:
+		return "OK";
+	case IrResult::ERR_DUPE_NAME:
+		return "Duplicate name";
+	case IrResult::ERR_TIMEOUT:
+		return "Timeout";
+	case IrResult::ERR_NOT_FOUND:
+		return "Not found";
+	case IrResult::ERR_TOO_MANY_EDGES:
+		return "Too many edges";
+	case IrResult::ERR_ENTRY_ALREADY_FULL:
+		return "Entry already full";
+	default:
+		return "Unknown error";
+	}
+}

@@ -49,7 +49,7 @@ endif()
 file(STRINGS ${ENV_FILE} ENV_LINES)
 set(ENV_HEADER_CONTENT "#pragma once\n\n")
 foreach(ENV_LINE ${ENV_LINES})
-    if(ENV_LINE MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+    if(ENV_LINE MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=\"?([^\"]*)\"?$")
         string(
             APPEND ENV_HEADER_CONTENT
             "#define ${CMAKE_MATCH_1} \"${CMAKE_MATCH_2}\"\n"

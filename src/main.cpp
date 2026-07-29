@@ -2,7 +2,6 @@
 
 #include "app.h"
 #include "env.h"
-#include "flash.h"
 #include "httpd/httpd.h"
 #include "ir.h"
 #include "server.h"
@@ -12,13 +11,12 @@
 #include <hardware/sync.h>
 #include <hardware/watchdog.h>
 #include <pico/cyw43_arch.h>
+#include <pico/stdlib.h>
 #include <stdio.h>
 
 int main() {
 	stdio_init_all();
 
-	// Initialize the critical section used by safe_printf() before anything can
-	// call it (alarm callbacks run in interrupt context).
 	init_safe_printf();
 
 	if (watchdog_enable_caused_reboot()) {
@@ -29,29 +27,28 @@ int main() {
 
 	init_watchdog();
 
-	/*
 	if (cyw43_arch_init()) {
-	  printf("Wi-Fi init failed\n");
-	  return -1;
+		printf("Wi-Fi init failed\n");
+		return -1;
 	}
 	cyw43_arch_enable_sta_mode();
 	printf("Connecting to Wi-Fi...\n");
 	if (cyw43_arch_wifi_connect_timeout_ms(WIFI_SSID, WIFI_PASSWORD,
 	                                       CYW43_AUTH_WPA2_AES_PSK, 30000)) {
-	  printf("failed to connect.\n");
-	  return 1;
+		printf("failed to connect.\n");
+		return 1;
 	} else {
-	  printf("Connected.\n");
-	  uint8_t *ip_address = (uint8_t *)&(cyw43_state.netif[0].ip_addr.addr);
-	  printf("IP address %d.%d.%d.%d\n", ip_address[0], ip_address[1],
-	         ip_address[2], ip_address[3]);
+		printf("Connected.\n");
+		uint8_t *ip_address = (uint8_t *)&(cyw43_state.netif[0].ip_addr.addr);
+		printf("IP address %d.%d.%d.%d\n", ip_address[0], ip_address[1],
+		       ip_address[2], ip_address[3]);
 	}
 
 	if (init_mdns_service()) {
-	  printf("Failed to initialize mDNS service.\n");
+		printf("Failed to initialize mDNS service.\n");
 	}
 
-	start_httpd_server();*/
+	start_httpd_server();
 
 	// init_sntp_client();
 	// register_regular_task();
