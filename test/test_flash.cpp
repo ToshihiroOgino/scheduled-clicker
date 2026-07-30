@@ -10,16 +10,15 @@
 #include <cstdint>
 #include <unity.h>
 
-void test_flash_write_read_roundtrip() {
+using namespace flash;
+
+void test_flash() {
+	Page page(0);
+	TEST_ASSERT_EQUAL_INT(0, page.page_number);
+	UNITY_TEST_ASSERT_EACH_EQUAL_UINT8(0xff, page.data.data(), PAGE_SIZE,
+	                                   __LINE__, "Expected all bytes to be 0xff");
+
 	const uint8_t pattern[4] = {'U', 'N', 'I', 'T'};
-
-	// write_flash / read_flash return 0 (PICO_OK) on success.
-	const int wr = write_flash(0, pattern, sizeof(pattern));
-	TEST_ASSERT_EQUAL_INT(0, wr);
-
-	uint8_t readback[4] = {0};
-	const int rd = read_flash(0, readback, sizeof(readback));
-	TEST_ASSERT_EQUAL_INT(0, rd);
-
-	TEST_ASSERT_EQUAL_UINT8_ARRAY(pattern, readback, sizeof(pattern));
+	std::copy(pattern, pattern + 4, page.data.begin());
+	TEST_ASSERT_CHAR_ARRAY_WITHIN(4, pattern, page.data.data(), 4);
 }

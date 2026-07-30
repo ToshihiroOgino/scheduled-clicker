@@ -81,6 +81,13 @@ public:
 	IrResult record_signal(const std::string &name);
 	IrResult play_signal(const std::string &name);
 	IrResult delete_signal(const std::string &name);
+	// std::vector<uint8_t> signal_data_to_bytes();
+	struct serialized_signal_data {
+
+		std::vector<uint32_t> data;
+	};
+	serialized_signal_data signal_data_to_bytes();
+	void load_signal_data_from_bytes(const std::vector<uint8_t> &data);
 };
 
 #endif /* IR_H_ */

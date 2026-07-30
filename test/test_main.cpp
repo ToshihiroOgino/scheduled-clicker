@@ -4,13 +4,14 @@
 // registered test and prints the Unity summary. Flash the resulting .uf2 and
 // open the USB-CDC serial port to read the results.
 
+#include "util.h"
 #include <pico/stdlib.h>
 #include <stdio.h>
 #include <unity.h>
 
 // Test cases, defined in the sibling translation units.
 void test_sanity_addition();
-void test_flash_write_read_roundtrip();
+void test_flash();
 void test_task_manager();
 
 // Unity requires these two hooks; they run before/after every test case.
@@ -18,6 +19,7 @@ void setUp(void) {}
 void tearDown(void) {}
 
 int main() {
+	init_safe_printf(false);
 	stdio_init_all();
 
 	// Give the host time to enumerate and open the USB-CDC serial port so the
@@ -28,7 +30,7 @@ int main() {
 
 	UNITY_BEGIN();
 	RUN_TEST(test_sanity_addition);
-	RUN_TEST(test_flash_write_read_roundtrip);
+	RUN_TEST(test_flash);
 	RUN_TEST(test_task_manager);
 	const int failures = UNITY_END();
 

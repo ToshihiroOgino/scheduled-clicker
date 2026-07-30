@@ -215,3 +215,7 @@ std::string to_string(IrResult res) {
 		return "Unknown error";
 	}
 }
+
+// std::vector<uint8_t> IR::signal_data_to_bytes() { return nullptr; }
+
+void IR::load_signal_data_from_bytes(const std::vector<uint8_t> &data) {}

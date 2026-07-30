@@ -6,7 +6,7 @@
  * Must be called once at startup, before any alarm callback (which runs in
  * interrupt context) or the second core can call safe_printf().
  */
-void init_safe_printf();
+void init_safe_printf(bool enabled);
 
 /**
  * \brief A thread-safe printf function that can be called from an alarm

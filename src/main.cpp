@@ -15,7 +15,7 @@
 int main() {
 	stdio_init_all();
 
-	init_safe_printf();
+	init_safe_printf(true);
 
 	if (watchdog_enable_caused_reboot()) {
 		printf("Rebooted by Watchdog!\n");
