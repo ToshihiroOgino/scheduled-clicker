@@ -34,7 +34,7 @@ enum class IrResult {
 	ERR_TOO_MANY_EDGES,
 	ERR_ENTRY_ALREADY_FULL,
 };
-std::string ir_result_to_string(IrResult res);
+std::string to_string(IrResult res);
 
 class IR {
 private:

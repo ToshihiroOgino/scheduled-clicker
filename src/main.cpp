@@ -1,5 +1,3 @@
-#define DEBUG_ENABLED 1
-
 #include "app.h"
 #include "env.h"
 #include "httpd/httpd.h"
@@ -55,6 +53,7 @@ int main() {
 
 	auto ir = IR::get_instance();
 	auto task_manager = TaskManager::get_instance();
+	task_manager->start_auto_tick();
 
 	printf("Boot complete.\n");
 

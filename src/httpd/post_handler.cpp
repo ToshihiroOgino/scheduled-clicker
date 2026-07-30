@@ -17,7 +17,7 @@ const string ok_res = json({{STATUS_KEY, STATUS_OK}}).dump();
 basic_json<> *safe_parse_json(const vector<uint8_t> &payload) {
 	try {
 		return new json(json::parse(payload));
-	} catch (const json::parse_error &e) {
+	} catch (const std::exception &e) {
 		return nullptr;
 	}
 }
@@ -56,7 +56,7 @@ const post_handler_t ir_record_handler = [](const vector<uint8_t> &payload,
 	if (res != IrResult::OK) {
 		response_json = json({{STATUS_KEY, STATUS_ERROR},
 		                      {MESSAGE_KEY, "Failed to record signal"},
-		                      {"error_code", ir_result_to_string(res)}})
+		                      {"error_code", to_string(res)}})
 		                    .dump();
 		return;
 	}

@@ -197,7 +197,7 @@ void sensor_irq_handler(uint gpio, uint32_t events) {
 	__record_buffer.edge_count++;
 }
 
-std::string ir_result_to_string(IrResult res) {
+std::string to_string(IrResult res) {
 	switch (res) {
 	case IrResult::OK:
 		return "OK";

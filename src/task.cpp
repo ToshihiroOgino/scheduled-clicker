@@ -3,6 +3,7 @@
 #include "util.h"
 #include <croncpp.h>
 #include <pico/mutex.h>
+#include <pico/time.h>
 
 auto_init_mutex(mtx);
 TaskManager *TaskManager::get_instance() {
@@ -57,4 +58,16 @@ const task_t *TaskManager::register_task(const std::string &name,
 
 	mutex_exit(&mtx);
 	return &tasks[name];
+}
+
+void TaskManager::start_auto_tick() {
+	add_repeating_timer_ms(
+	    -1000,
+	    [](auto *t) -> bool {
+		    safe_printf("tick\n");
+				auto instance = TaskManager::get_instance();
+		    instance->tick(time(nullptr));
+		    return true;
+	    },
+	    nullptr, nullptr);
 }

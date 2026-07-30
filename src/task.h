@@ -24,11 +24,11 @@ public:
 	TaskManager(const TaskManager &) = delete;
 	TaskManager &operator=(const TaskManager &) = delete;
 	static TaskManager *get_instance();
-	void set_last_tick(time_t now) { last_tick = now; }
-	void tick(time_t now);
 	const task_t *register_task(const std::string &name,
 	                            const std::string &cron_expr,
 	                            std::function<void()> callback);
+	void tick(time_t now);
+	void start_auto_tick();
 };
 
 #endif /* TASK_H_ */
