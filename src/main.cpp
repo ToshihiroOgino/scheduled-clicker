@@ -51,7 +51,6 @@ int main() {
   start_httpd_server();
 
   // init_sntp_client();
-  // register_regular_task();
 
   auto ir = IR::get_instance();
   auto task_manager = TaskManager::get_instance();
