@@ -108,10 +108,10 @@
 #define SNTP_MAX_SERVERS 10
 
 static inline void lwipopts_sntp_set_system_time(uint32_t sec) {
-	struct timeval tv;
-	tv.tv_sec = (time_t)sec;
-	tv.tv_usec = 0;
-	settimeofday(&tv, NULL);
+  struct timeval tv;
+  tv.tv_sec = (time_t)sec;
+  tv.tv_usec = 0;
+  settimeofday(&tv, NULL);
 }
 #define SNTP_SET_SYSTEM_TIME(sec) lwipopts_sntp_set_system_time(sec)
 

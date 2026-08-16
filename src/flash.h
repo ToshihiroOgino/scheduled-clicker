@@ -13,13 +13,13 @@ namespace flash {
 
 class Page {
 public:
-	uint32_t page_number;
-	std::array<uint8_t, PAGE_SIZE> data;
+  uint32_t page_number;
+  std::array<uint8_t, PAGE_SIZE> data;
 
-	Page(uint32_t page_number);
+  Page(uint32_t page_number);
 
-	static Page load(uint32_t page_number);
-	void save();
+  static Page load(uint32_t page_number);
+  void save();
 };
 
 // int read_flash(uint32_t page, uint8_t *buffer, size_t length);

@@ -13,12 +13,12 @@
 using namespace flash;
 
 void test_flash() {
-	Page page(0);
-	TEST_ASSERT_EQUAL_INT(0, page.page_number);
-	UNITY_TEST_ASSERT_EACH_EQUAL_UINT8(0xff, page.data.data(), PAGE_SIZE,
-	                                   __LINE__, "Expected all bytes to be 0xff");
+  Page page(0);
+  TEST_ASSERT_EQUAL_INT(0, page.page_number);
+  UNITY_TEST_ASSERT_EACH_EQUAL_UINT8(0xff, page.data.data(), PAGE_SIZE,
+                                     __LINE__, "Expected all bytes to be 0xff");
 
-	const uint8_t pattern[4] = {'U', 'N', 'I', 'T'};
-	std::copy(pattern, pattern + 4, page.data.begin());
-	TEST_ASSERT_CHAR_ARRAY_WITHIN(4, pattern, page.data.data(), 4);
+  const uint8_t pattern[4] = {'U', 'N', 'I', 'T'};
+  std::copy(pattern, pattern + 4, page.data.begin());
+  TEST_ASSERT_CHAR_ARRAY_WITHIN(4, pattern, page.data.data(), 4);
 }

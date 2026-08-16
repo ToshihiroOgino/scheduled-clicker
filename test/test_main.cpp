@@ -19,27 +19,27 @@ void setUp(void) {}
 void tearDown(void) {}
 
 int main() {
-	init_safe_printf(false);
-	stdio_init_all();
+  init_safe_printf(false);
+  stdio_init_all();
 
-	// Give the host time to enumerate and open the USB-CDC serial port so the
-	// first lines of output are not lost.
-	sleep_ms(3000);
+  // Give the host time to enumerate and open the USB-CDC serial port so the
+  // first lines of output are not lost.
+  sleep_ms(3000);
 
-	printf("\n===== scheduled-clicker on-target tests =====\n");
+  printf("\n===== scheduled-clicker on-target tests =====\n");
 
-	UNITY_BEGIN();
-	RUN_TEST(test_sanity_addition);
-	RUN_TEST(test_flash);
-	RUN_TEST(test_task_manager);
-	const int failures = UNITY_END();
+  UNITY_BEGIN();
+  RUN_TEST(test_sanity_addition);
+  RUN_TEST(test_flash);
+  RUN_TEST(test_task_manager);
+  const int failures = UNITY_END();
 
-	printf("===== done (failures=%d) =====\n", failures);
+  printf("===== done (failures=%d) =====\n", failures);
 
-	// Halt here so the results stay readable on the serial monitor.
-	while (true) {
-		tight_loop_contents();
-	}
+  // Halt here so the results stay readable on the serial monitor.
+  while (true) {
+    tight_loop_contents();
+  }
 
-	return failures;
+  return failures;
 }

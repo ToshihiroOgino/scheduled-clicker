@@ -10,13 +10,13 @@
 
 auto_init_mutex(mtx);
 IR *IR::get_instance() {
-	static IR *__instance = nullptr;
-	mutex_enter_blocking(&mtx);
-	if (__instance == nullptr) {
-		__instance = new IR();
-	}
-	mutex_exit(&mtx);
-	return __instance;
+  static IR *__instance = nullptr;
+  mutex_enter_blocking(&mtx);
+  if (__instance == nullptr) {
+    __instance = new IR();
+  }
+  mutex_exit(&mtx);
+  return __instance;
 }
 
 void sensor_irq_handler(uint gpio, uint32_t events);
@@ -27,193 +27,193 @@ IR::IR()
     : sensor_pin(__IR_SENSOR_PIN), pwm_pin(__IR_PWM_PIN),
       pwm_slice(pwm_gpio_to_slice_num(pwm_pin)),
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
-	mutex_init(&mtx);
+  mutex_init(&mtx);
 
-	// Initialize the record buffer
-	__record_buffer.pin = sensor_pin;
-	__record_buffer.data_len = 0;
-	mutex_init(&__record_buffer.mtx);
-	gpio_init(sensor_pin);
-	gpio_set_dir(sensor_pin, GPIO_IN);
-	gpio_set_irq_enabled_with_callback(sensor_pin, __GPIO_IRQ_EVENT_MASK, false,
-	                                   sensor_irq_handler);
+  // Initialize the record buffer
+  __record_buffer.pin = sensor_pin;
+  __record_buffer.data_len = 0;
+  mutex_init(&__record_buffer.mtx);
+  gpio_init(sensor_pin);
+  gpio_set_dir(sensor_pin, GPIO_IN);
+  gpio_set_irq_enabled_with_callback(sensor_pin, __GPIO_IRQ_EVENT_MASK, false,
+                                     sensor_irq_handler);
 }
 
 IR::~IR() { gpio_deinit(pwm_pin); }
 
 void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
-	gpio_set_function(pwm_pin, GPIO_FUNC_PWM);
-	pwm_config config = pwm_get_default_config();
-	pwm_config_set_wrap(&config, pwm_wrap);
-	pwm_init(pwm_slice, &config, true);
-	pwm_set_gpio_level(pwm_pin, 0);
+  gpio_set_function(pwm_pin, GPIO_FUNC_PWM);
+  pwm_config config = pwm_get_default_config();
+  pwm_config_set_wrap(&config, pwm_wrap);
+  pwm_init(pwm_slice, &config, true);
+  pwm_set_gpio_level(pwm_pin, 0);
 }
 
 int IR::play() {
-	mutex_enter_blocking(&mtx);
+  mutex_enter_blocking(&mtx);
 
-	_init_pwm(pwm_pin, pwm_slice, pwm_wrap);
+  _init_pwm(pwm_pin, pwm_slice, pwm_wrap);
 
-	// Play the signal
-	bool is_high = true;
-	size_t idx = 0;
-	const auto begin_at = time_us_32();
-	const auto duty_cycle_on = pwm_wrap / 4;
-	const auto duty_cycle_off = 0;
-	int num_edge = 0;
-	while (idx < signal_data.size()) {
-		const auto elapsed = time_us_32() - begin_at;
-		if (elapsed >= signal_data[idx]) {
-			if (is_high) {
-				pwm_set_gpio_level(pwm_pin, duty_cycle_on);
-			} else {
-				pwm_set_gpio_level(pwm_pin, duty_cycle_off);
-			}
-			num_edge++;
-			is_high = !is_high;
-			idx++;
-		}
-	}
+  // Play the signal
+  bool is_high = true;
+  size_t idx = 0;
+  const auto begin_at = time_us_32();
+  const auto duty_cycle_on = pwm_wrap / 4;
+  const auto duty_cycle_off = 0;
+  int num_edge = 0;
+  while (idx < signal_data.size()) {
+    const auto elapsed = time_us_32() - begin_at;
+    if (elapsed >= signal_data[idx]) {
+      if (is_high) {
+        pwm_set_gpio_level(pwm_pin, duty_cycle_on);
+      } else {
+        pwm_set_gpio_level(pwm_pin, duty_cycle_off);
+      }
+      num_edge++;
+      is_high = !is_high;
+      idx++;
+    }
+  }
 
-	// Disable PWM
-	gpio_deinit(pwm_pin);
+  // Disable PWM
+  gpio_deinit(pwm_pin);
 
-	mutex_exit(&mtx);
-	return signal_data.size() - num_edge;
+  mutex_exit(&mtx);
+  return signal_data.size() - num_edge;
 }
 
 static bool record_watcher_callback(__unused repeating_timer_t *rt) {
-	const auto now = time_us_64();
-	const bool timeout = now >= __record_buffer.begin_at + __RECORD_TIMEOUT_US;
-	const bool reached_max_duration =
-	    (__record_buffer.data_len > 0 &&
-	     now >= __record_buffer.data[0] + __MAX_RECORD_TOTAL_DURATION_US);
-	if (timeout || reached_max_duration) {
-		mutex_exit(&__record_buffer.mtx);
-		return false;
-	}
-	return true;
+  const auto now = time_us_64();
+  const bool timeout = now >= __record_buffer.begin_at + __RECORD_TIMEOUT_US;
+  const bool reached_max_duration =
+      (__record_buffer.data_len > 0 &&
+       now >= __record_buffer.data[0] + __MAX_RECORD_TOTAL_DURATION_US);
+  if (timeout || reached_max_duration) {
+    mutex_exit(&__record_buffer.mtx);
+    return false;
+  }
+  return true;
 }
 
 IrResult IR::record_signal(const std::string &name) {
-	mutex_enter_blocking(&mtx);
+  mutex_enter_blocking(&mtx);
 
-	if (signal_data_map.size() >= __MAX_RECORD_ENTRYS) {
-		mutex_exit(&mtx);
-		return IrResult::ERR_ENTRY_ALREADY_FULL;
-	} else if (signal_data_map.find(name) != signal_data_map.end()) {
-		mutex_exit(&mtx);
-		return IrResult::ERR_DUPE_NAME;
-	}
+  if (signal_data_map.size() >= __MAX_RECORD_ENTRYS) {
+    mutex_exit(&mtx);
+    return IrResult::ERR_ENTRY_ALREADY_FULL;
+  } else if (signal_data_map.find(name) != signal_data_map.end()) {
+    mutex_exit(&mtx);
+    return IrResult::ERR_DUPE_NAME;
+  }
 
-	struct repeating_timer timer;
-	mutex_enter_blocking(&__record_buffer.mtx);
-	__record_buffer.data_len = 0;
-	__record_buffer.edge_count = 0;
-	__record_buffer.begin_at = time_us_64();
-	gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, true);
-	add_repeating_timer_ms(-__RECORD_TIMEOUT_CHECK_INTERVAL_MS,
-	                       record_watcher_callback, nullptr, &timer);
+  struct repeating_timer timer;
+  mutex_enter_blocking(&__record_buffer.mtx);
+  __record_buffer.data_len = 0;
+  __record_buffer.edge_count = 0;
+  __record_buffer.begin_at = time_us_64();
+  gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, true);
+  add_repeating_timer_ms(-__RECORD_TIMEOUT_CHECK_INTERVAL_MS,
+                         record_watcher_callback, nullptr, &timer);
 
-	// Wait until the recording is done (either timeout or max duration reached)
-	mutex_enter_blocking(&__record_buffer.mtx);
-	mutex_exit(&__record_buffer.mtx);
+  // Wait until the recording is done (either timeout or max duration reached)
+  mutex_enter_blocking(&__record_buffer.mtx);
+  mutex_exit(&__record_buffer.mtx);
 
-	gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, false);
+  gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, false);
 
-	auto res = IrResult::OK;
-	if (__record_buffer.edge_count > __record_buffer.data_len) {
-		res = IrResult::ERR_TOO_MANY_EDGES;
-	} else if (__record_buffer.data_len == 0) {
-		res = IrResult::ERR_TIMEOUT;
-	} else {
-		const auto signal_begin = __record_buffer.data[0];
-		std::vector<uint32_t> signal;
-		for (size_t i = 0; i < __record_buffer.data_len; i++) {
-			signal.push_back(
-			    static_cast<uint32_t>(__record_buffer.data[i] - signal_begin));
-		}
-		signal_data_map[name] = std::move(signal);
-	}
+  auto res = IrResult::OK;
+  if (__record_buffer.edge_count > __record_buffer.data_len) {
+    res = IrResult::ERR_TOO_MANY_EDGES;
+  } else if (__record_buffer.data_len == 0) {
+    res = IrResult::ERR_TIMEOUT;
+  } else {
+    const auto signal_begin = __record_buffer.data[0];
+    std::vector<uint32_t> signal;
+    for (size_t i = 0; i < __record_buffer.data_len; i++) {
+      signal.push_back(
+          static_cast<uint32_t>(__record_buffer.data[i] - signal_begin));
+    }
+    signal_data_map[name] = std::move(signal);
+  }
 
 record_end:
-	mutex_exit(&mtx);
-	return res;
+  mutex_exit(&mtx);
+  return res;
 }
 
 IrResult IR::play_signal(const std::string &name) {
-	mutex_enter_blocking(&mtx);
-	const auto it = signal_data_map.find(name);
-	if (it == signal_data_map.end()) {
-		mutex_exit(&mtx);
-		return IrResult::ERR_NOT_FOUND;
-	}
+  mutex_enter_blocking(&mtx);
+  const auto it = signal_data_map.find(name);
+  if (it == signal_data_map.end()) {
+    mutex_exit(&mtx);
+    return IrResult::ERR_NOT_FOUND;
+  }
 
-	_init_pwm(pwm_pin, pwm_slice, pwm_wrap);
+  _init_pwm(pwm_pin, pwm_slice, pwm_wrap);
 
-	bool is_high = true;
-	size_t idx = 0;
-	const auto begin_at = time_us_64();
-	const auto duty_cycle_on = pwm_wrap / 4;
-	const auto duty_cycle_off = 0;
-	const auto num_edges = it->second.size();
-	int num_edge = 0;
-	while (idx < num_edges) {
-		const auto elapsed = time_us_64() - begin_at;
-		if (elapsed >= it->second[idx]) {
-			if (is_high) {
-				pwm_set_gpio_level(pwm_pin, duty_cycle_on);
-			} else {
-				pwm_set_gpio_level(pwm_pin, duty_cycle_off);
-			}
-			num_edge++;
-			is_high = !is_high;
-			idx++;
-		}
-	}
+  bool is_high = true;
+  size_t idx = 0;
+  const auto begin_at = time_us_64();
+  const auto duty_cycle_on = pwm_wrap / 4;
+  const auto duty_cycle_off = 0;
+  const auto num_edges = it->second.size();
+  int num_edge = 0;
+  while (idx < num_edges) {
+    const auto elapsed = time_us_64() - begin_at;
+    if (elapsed >= it->second[idx]) {
+      if (is_high) {
+        pwm_set_gpio_level(pwm_pin, duty_cycle_on);
+      } else {
+        pwm_set_gpio_level(pwm_pin, duty_cycle_off);
+      }
+      num_edge++;
+      is_high = !is_high;
+      idx++;
+    }
+  }
 
-	gpio_deinit(pwm_pin);
+  gpio_deinit(pwm_pin);
 
-	mutex_exit(&mtx);
-	return IrResult::OK;
+  mutex_exit(&mtx);
+  return IrResult::OK;
 }
 
 IrResult IR::delete_signal(const std::string &name) {
-	mutex_enter_blocking(&mtx);
-	const auto res = signal_data_map.erase(name);
-	mutex_exit(&mtx);
-	if (res == 0) {
-		return IrResult::ERR_NOT_FOUND;
-	}
-	return IrResult::OK;
+  mutex_enter_blocking(&mtx);
+  const auto res = signal_data_map.erase(name);
+  mutex_exit(&mtx);
+  if (res == 0) {
+    return IrResult::ERR_NOT_FOUND;
+  }
+  return IrResult::OK;
 }
 
 void sensor_irq_handler(uint gpio, uint32_t events) {
-	if (gpio != __record_buffer.pin)
-		return;
-	if (__record_buffer.data_len < __MAX_SIGNAL_DATA_LEN) {
-		__record_buffer.data[__record_buffer.data_len++] = time_us_64();
-	}
-	__record_buffer.edge_count++;
+  if (gpio != __record_buffer.pin)
+    return;
+  if (__record_buffer.data_len < __MAX_SIGNAL_DATA_LEN) {
+    __record_buffer.data[__record_buffer.data_len++] = time_us_64();
+  }
+  __record_buffer.edge_count++;
 }
 
 std::string to_string(IrResult res) {
-	switch (res) {
-	case IrResult::OK:
-		return "OK";
-	case IrResult::ERR_DUPE_NAME:
-		return "Duplicate name";
-	case IrResult::ERR_TIMEOUT:
-		return "Timeout";
-	case IrResult::ERR_NOT_FOUND:
-		return "Not found";
-	case IrResult::ERR_TOO_MANY_EDGES:
-		return "Too many edges";
-	case IrResult::ERR_ENTRY_ALREADY_FULL:
-		return "Entry already full";
-	default:
-		return "Unknown error";
-	}
+  switch (res) {
+  case IrResult::OK:
+    return "OK";
+  case IrResult::ERR_DUPE_NAME:
+    return "Duplicate name";
+  case IrResult::ERR_TIMEOUT:
+    return "Timeout";
+  case IrResult::ERR_NOT_FOUND:
+    return "Not found";
+  case IrResult::ERR_TOO_MANY_EDGES:
+    return "Too many edges";
+  case IrResult::ERR_ENTRY_ALREADY_FULL:
+    return "Entry already full";
+  default:
+    return "Unknown error";
+  }
 }
 
 // std::vector<uint8_t> IR::signal_data_to_bytes() { return nullptr; }
