@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <unity.h>
 
-
 // Test cases, defined in the sibling translation units.
 void test_sanity_addition();
 void test_flash();

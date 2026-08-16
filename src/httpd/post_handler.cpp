@@ -1,5 +1,6 @@
 #include "post_router.h"
 
+#include "util.h"
 #include <cstdlib>
 #include <format>
 #include <lwip/apps/fs.h>
@@ -17,6 +18,7 @@ typedef struct __session {
   // fs_open_custom until the response has been sent, so the buffer has to
   // outlive that call; the session is destroyed in fs_close_custom instead.
   std::string http_response;
+  bool finished;
 } session_t;
 
 std::unordered_map<void *, session_t> sessions;
@@ -29,6 +31,7 @@ err_t httpd_post_begin(void *connection, const char *uri,
                        const char *http_request, u16_t http_request_len,
                        int content_len, char *response_uri,
                        u16_t response_uri_len, u8_t *post_auto_wnd) {
+  safe_printf("httpd_post_begin");
   const auto handler = post_handlers.find(uri);
   if (handler == post_handlers.end()) {
     snprintf(response_uri, response_uri_len, NOT_FOUND_RESPONSE_URI);
@@ -39,6 +42,7 @@ err_t httpd_post_begin(void *connection, const char *uri,
       {
           .uri = std::string(uri),
           .handler = handler->second,
+          .finished = false,
       },
   });
   return ERR_OK;
@@ -90,6 +94,7 @@ void httpd_post_finished(void *connection, char *response_uri,
 }
 
 int fs_open_custom(struct fs_file *file, const char *name) {
+  safe_printf("fs_open_custom");
   if (file == nullptr || name == nullptr) {
     // If the file or name is null, return 0 to indicate there is no custom file
     // to open.
@@ -125,17 +130,17 @@ int fs_open_custom(struct fs_file *file, const char *name) {
   file->len = session_it->second.http_response.length();
   file->index = file->len;
   file->flags = FS_FILE_FLAGS_HEADER_INCLUDED | FS_FILE_FLAGS_CUSTOM;
-  // The session stays alive until fs_close_custom: lwIP reads file->data after
-  // this function returns.
+  session_it->second.finished = true;
   return 1;
 }
 
 void fs_close_custom(struct fs_file *file) {
+  safe_printf("fs_close_custom");
   if (file == nullptr || file->data == nullptr) {
     return;
   }
   for (auto it = sessions.begin(); it != sessions.end(); ++it) {
-    if (it->second.http_response.c_str() == file->data) {
+    if (it->second.finished) {
       sessions.erase(it);
       return;
     }

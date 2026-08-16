@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <lwip/apps/httpd.h>
+#include <pico/cyw43_arch.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -15,6 +16,7 @@ const char *index_cgi_handler(int iIndex, int iNumParams, char *pcParam[],
 
 const tCGI cgi_handler[] = {
     {"/", index_cgi_handler},
+    {"/aaa", index_cgi_handler},
 };
 const size_t num_cgi_handlers = sizeof(cgi_handler) / sizeof(cgi_handler[0]);
 
@@ -45,7 +47,9 @@ void start_httpd_server() {
              ppc_tags[i], LWIP_HTTPD_MAX_TAG_NAME_LEN);
     }
   }
+  cyw43_arch_lwip_begin();
   http_set_cgi_handlers(cgi_handler, num_cgi_handlers);
   http_set_ssi_handler(ssi_handler, ppc_tags, num_ppc_tags);
   httpd_init();
+  cyw43_arch_lwip_end();
 }
