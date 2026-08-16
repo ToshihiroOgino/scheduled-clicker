@@ -5,72 +5,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scheduled Clicker</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.classless.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
     <script src="/app.js" defer></script>
   </head>
 
   <body>
-    <header>
+    <header class="container">
       <h1>Scheduled Clicker</h1>
       <p>
         <small id="device-time"><!--#time--></small>
       </p>
     </header>
 
-    <button type="button" id="reload" class="outline">再読み込み</button>
+    <main class="container">
+      <button type="button" id="reload" class="outline">再読み込み</button>
 
-    <main class="grid">
-      <section>
-        <h2>信号</h2>
-        <form id="signal-form" autocomplete="off">
-          <label for="signal-name">信号名</label>
-          <input id="signal-name" name="name" required />
-          <button type="submit">記録</button>
-        </form>
+      <div class="grid">
+        <section>
+          <h2>信号</h2>
+          <form id="signal-form" autocomplete="off">
+            <label for="signal-name">信号名</label>
+            <input id="signal-name" name="name" required />
+            <button type="submit">記録</button>
+          </form>
 
-        <figure>
-          <table>
-            <thead>
-              <tr>
-                <th>名前</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="signal-list"></tbody>
-          </table>
-        </figure>
-      </section>
+          <div class="overflow-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>名前</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="signal-list"></tbody>
+            </table>
+          </div>
+        </section>
 
-      <section>
-        <h2>タスク</h2>
-        <form id="task-form" autocomplete="off">
-          <label for="task-name">タスク名</label>
-          <input id="task-name" name="name" required />
-          <label for="task-cron">cron (秒 分 時 日 月 曜)</label>
-          <input id="task-cron" name="cron" placeholder="0 0 7 * * *" required />
-          <label for="task-signal">信号名</label>
-          <input id="task-signal" name="signal_name" list="signal-names" required />
-          <datalist id="signal-names"></datalist>
-          <button type="submit">追加</button>
-        </form>
+        <section>
+          <h2>タスク</h2>
+          <form id="task-form" autocomplete="off">
+            <label for="task-name">タスク名</label>
+            <input id="task-name" name="name" required />
+            <label for="task-cron">cron (秒 分 時 日 月 曜)</label>
+            <input id="task-cron" name="cron" placeholder="0 0 7 * * *" required />
+            <label for="task-signal">信号名</label>
+            <input id="task-signal" name="signal_name" list="signal-names" required />
+            <datalist id="signal-names"></datalist>
+            <button type="submit">追加</button>
+          </form>
 
-        <figure>
-          <table>
-            <thead>
-              <tr>
-                <th>名前</th>
-                <th>cron</th>
-                <th>信号</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="task-list"></tbody>
-          </table>
-        </figure>
-      </section>
+          <div class="overflow-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>名前</th>
+                  <th>cron</th>
+                  <th>信号</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="task-list"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <footer>
+    <footer class="container">
       <p id="status" role="status" hidden></p>
     </footer>
   </body>

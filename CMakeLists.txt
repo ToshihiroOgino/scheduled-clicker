@@ -69,11 +69,7 @@ file(GLOB_RECURSE SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
 list(REMOVE_ITEM SOURCE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/main.cpp)
 add_library(scheduled-clicker-lib STATIC ${SOURCE_FILES})
 
-# Suppress the nlohmann::json warning about ABI compatibility
-set_source_files_properties(
-    ${CMAKE_CURRENT_LIST_DIR}/src/httpd/post_router.cpp
-    PROPERTIES COMPILE_OPTIONS "-Wno-psabi"
-)
+target_compile_options(scheduled-clicker-lib PUBLIC -Wno-psabi)
 
 file(GLOB_RECURSE MODULE_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cppm)
 target_sources(
