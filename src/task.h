@@ -4,7 +4,7 @@
 #include <croncpp.h>
 #include <functional>
 #include <map>
-#include <pico/mutex.h>
+#include <pico/critical_section.h>
 #include <string>
 #include <vector>
 
@@ -27,6 +27,7 @@ typedef struct __task_info {
 class TaskManager {
 private:
   std::map<std::string, task_t> tasks;
+  critical_section_t cs;
   TaskManager();
   ~TaskManager() = default;
   time_t last_tick = 0;

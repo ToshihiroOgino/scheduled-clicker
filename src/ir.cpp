@@ -4,19 +4,21 @@
 #include <hardware/clocks.h>
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>
+#include <hardware/sync.h>
 #include <hardware/timer.h>
 #include <pico/mutex.h>
 
 #define __GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE)
 
-auto_init_mutex(mtx);
 IR *IR::get_instance() {
   static IR *__instance = nullptr;
-  mutex_enter_blocking(&mtx);
+  // Reachable from IRQ contexts (lwIP callbacks behind the HTTP API, and the
+  // task tick alarm), so this must not block.
+  const uint32_t save = save_and_disable_interrupts();
   if (__instance == nullptr) {
     __instance = new IR();
   }
-  mutex_exit(&mtx);
+  restore_interrupts(save);
   return __instance;
 }
 
@@ -28,9 +30,6 @@ IR::IR()
     : sensor_pin(__IR_SENSOR_PIN), pwm_pin(__IR_PWM_PIN),
       pwm_slice(pwm_gpio_to_slice_num(pwm_pin)),
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
-  mutex_init(&mtx);
-
-  // Initialize the record buffer
   __record_buffer.pin = sensor_pin;
   __record_buffer.data_len = 0;
   mutex_init(&__record_buffer.mtx);
@@ -55,11 +54,8 @@ void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
 }
 
 int IR::play() {
-  mutex_enter_blocking(&mtx);
-
   _init_pwm(pwm_pin, pwm_slice, pwm_wrap);
 
-  // Play the signal
   bool is_high = true;
   size_t idx = 0;
   const auto begin_at = time_us_32();
@@ -80,10 +76,8 @@ int IR::play() {
     }
   }
 
-  // Disable PWM
   gpio_deinit(pwm_pin);
 
-  mutex_exit(&mtx);
   return signal_data.size() - num_edge;
 }
 
@@ -101,13 +95,9 @@ static bool record_watcher_callback(__unused repeating_timer_t *rt) {
 }
 
 IrResult IR::record_signal(const std::string &name) {
-  mutex_enter_blocking(&mtx);
-
   if (signal_data_map.size() >= __MAX_RECORD_ENTRYS) {
-    mutex_exit(&mtx);
     return IrResult::ERR_ENTRY_ALREADY_FULL;
   } else if (signal_data_map.find(name) != signal_data_map.end()) {
-    mutex_exit(&mtx);
     return IrResult::ERR_DUPE_NAME;
   }
 
@@ -120,7 +110,6 @@ IrResult IR::record_signal(const std::string &name) {
   add_repeating_timer_ms(-__RECORD_TIMEOUT_CHECK_INTERVAL_MS,
                          record_watcher_callback, nullptr, &timer);
 
-  // Wait until the recording is done (either timeout or max duration reached)
   mutex_enter_blocking(&__record_buffer.mtx);
   mutex_exit(&__record_buffer.mtx);
 
@@ -141,16 +130,12 @@ IrResult IR::record_signal(const std::string &name) {
     signal_data_map[name] = std::move(signal);
   }
 
-record_end:
-  mutex_exit(&mtx);
   return res;
 }
 
 IrResult IR::play_signal(const std::string &name) {
-  mutex_enter_blocking(&mtx);
   const auto it = signal_data_map.find(name);
   if (it == signal_data_map.end()) {
-    mutex_exit(&mtx);
     return IrResult::ERR_NOT_FOUND;
   }
 
@@ -179,14 +164,11 @@ IrResult IR::play_signal(const std::string &name) {
 
   gpio_deinit(pwm_pin);
 
-  mutex_exit(&mtx);
   return IrResult::OK;
 }
 
 IrResult IR::delete_signal(const std::string &name) {
-  mutex_enter_blocking(&mtx);
   const auto res = signal_data_map.erase(name);
-  mutex_exit(&mtx);
   if (res == 0) {
     return IrResult::ERR_NOT_FOUND;
   }

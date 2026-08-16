@@ -73,9 +73,12 @@ private:
       156983, 157518, 158111, 159769, 160362, 162020, 162611, 163147, 163739,
       165398, 165989, 167648, 168240, 169898, 170491, 172150, 172742, 174400,
       174993};
+  // Only ever touched from the main loop, via process_pending(), so it needs
+  // no lock of its own.
   std::map<std::string, std::vector<uint32_t>> signal_data_map;
   // Hand-off slot between the request side (may run in an IRQ context) and
-  // process_pending() (runs in the main loop). Guarded by req_cs, never by mtx.
+  // process_pending() (runs in the main loop). A critical section rather than a
+  // mutex because request() must never block.
   mutable critical_section_t req_cs;
   IrRequestType pending_type = IrRequestType::NONE;
   std::string pending_name;
@@ -99,6 +102,12 @@ public:
    * issues
    */
   int play();
+  /**
+   * The three operations below block for as long as the signal takes (up to
+   * __RECORD_TIMEOUT_US for a recording) and touch signal_data_map without any
+   * lock. Call them from the main loop only -- everywhere else goes through
+   * request(). Calling them from an IRQ stalls the network stack.
+   */
   IrResult record_signal(const std::string &name);
   IrResult play_signal(const std::string &name);
   IrResult delete_signal(const std::string &name);
