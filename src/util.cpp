@@ -12,9 +12,9 @@ static bool enabled = true;
 static critical_section_t *alarm_cs = nullptr;
 #endif
 
-void init_safe_printf(bool enabled) {
+void init_safe_printf(bool enable) {
 #if DEBUG_ENABLED
-  enabled = enabled;
+  enabled = enable;
   if (!enabled) {
     return;
   }

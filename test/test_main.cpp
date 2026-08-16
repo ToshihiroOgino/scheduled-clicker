@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <unity.h>
 
+
 // Test cases, defined in the sibling translation units.
 void test_sanity_addition();
 void test_flash();
@@ -19,8 +20,8 @@ void setUp(void) {}
 void tearDown(void) {}
 
 int main() {
-  init_safe_printf(false);
   stdio_init_all();
+  init_safe_printf(false);
 
   // Give the host time to enumerate and open the USB-CDC serial port so the
   // first lines of output are not lost.
