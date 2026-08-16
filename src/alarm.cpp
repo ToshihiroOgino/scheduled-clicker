@@ -14,7 +14,6 @@ void set_alarm_at(int hour, int minute, int second,
   alarm_at.tm_min = minute;
   alarm_at.tm_sec = second;
 
-  // If the alarm time is earlier than the current time, set it for the next day
   const auto sec_of_day =
       tm_now->tm_hour * 60 * 60 + tm_now->tm_min * 60 + tm_now->tm_sec;
   const auto alarm_sec_of_day = hour * 3600 + minute * 60 + second;
@@ -36,7 +35,6 @@ void set_alarm_after(int delay_ms, std::function<void()> alarm_fn) {
   alarm_pool_add_alarm_at(
       pool, alarm_time,
       [](alarm_id_t id, void *userdata) -> int64_t {
-        // call the user-defined function
         auto *fn = static_cast<std::function<void()> *>(userdata);
         (*fn)();
         delete fn;

@@ -85,13 +85,11 @@ void httpd_post_finished(void *connection, char *response_uri,
 }
 
 int fs_open_custom(struct fs_file *file, const char *name) {
+  // lwIP reads a 0 return as "no custom file for this URI".
   if (file == nullptr || name == nullptr) {
-    // If the file or name is null, return 0 to indicate there is no custom file
-    // to open.
     return 0;
   }
 
-  // Parse the URI to get the connection pointer
   const auto idx = std::string(name).find_last_of('/');
   if (idx == std::string::npos) {
     return 0;

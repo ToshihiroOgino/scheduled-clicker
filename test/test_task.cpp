@@ -27,12 +27,11 @@ void test_task_manager() {
   task_manager->tick(mktime(&after));
   TEST_ASSERT_EQUAL_INT(1, counter);
 
-  // Invalid cron expression should not be panic
+  // An invalid cron expression must be reported, not panic.
   const auto task2 =
       task_manager->register_task("task2", "invalid cron expr", task1_callback);
   TEST_ASSERT_NULL(task2);
 
-  // Duplicate task name should not be allowed
   const auto task1_dupe =
       task_manager->register_task(task1_name, "0 59 * * * *", task1_callback);
   TEST_ASSERT_NULL(task1_dupe);

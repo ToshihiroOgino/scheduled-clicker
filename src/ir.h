@@ -1,7 +1,6 @@
 #ifndef IR_H_
 #define IR_H_
 
-#include <array>
 #include <map>
 #include <pico/sync.h>
 #include <pico/types.h>
@@ -68,11 +67,6 @@ private:
 public:
   IR(const IR &) = delete;
   IR &operator=(const IR &) = delete;
-  /**
-   * \brief Get the singleton instance of the IR class. If not exists, it
-   * create a new instance.
-   * \return A pointer to the IR instance
-   */
   static IR *get_instance();
   IrResult record_signal(const std::string &name);
   IrResult play_signal(const std::string &name);

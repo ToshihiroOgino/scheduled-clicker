@@ -39,16 +39,14 @@ void test_usecase_task() {
   TEST_ASSERT_EQUAL_STRING(cron_str.c_str(), listed->cron_str.c_str());
   TEST_ASSERT_EQUAL_STRING(signal_name.c_str(), listed->signal_name.c_str());
 
-  // Duplicate name is rejected.
   const auto dupe = usecase::create_task(task_name, cron_str, signal_name);
   TEST_ASSERT_TRUE(dupe.status == AppStatus::ERR_DUPLICATED);
 
-  // An invalid cron expression fails registration the same way.
+  // An invalid cron expression is reported the same way as a duplicate.
   const auto bad_cron =
       usecase::create_task("app_task_bad", "invalid cron expr", signal_name);
   TEST_ASSERT_TRUE(bad_cron.status == AppStatus::ERR_DUPLICATED);
 
-  // Empty arguments are rejected before reaching the TaskManager.
   TEST_ASSERT_TRUE(usecase::create_task("", cron_str, signal_name).status ==
                    AppStatus::ERR_INVALID_ARG);
   TEST_ASSERT_TRUE(usecase::create_task(task_name, "", signal_name).status ==
@@ -62,7 +60,6 @@ void test_usecase_task() {
   TEST_ASSERT_TRUE(deleted.status == AppStatus::OK);
   TEST_ASSERT_FALSE(list_contains(usecase::list_tasks(), task_name));
 
-  // Deleting it twice reports the second attempt as not found.
   TEST_ASSERT_TRUE(usecase::delete_task(task_name).status ==
                    AppStatus::ERR_NOT_FOUND);
 }
@@ -78,6 +75,7 @@ void test_usecase_ir_queue() {
   TEST_ASSERT_TRUE(first.status == AppStatus::ACCEPTED);
 
   // The slot holds one request at a time.
+  // The request slot holds one entry at a time.
   const auto second = usecase::send_ir(signal_name);
   TEST_ASSERT_TRUE(second.status == AppStatus::ERR_BUSY);
 

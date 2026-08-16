@@ -40,8 +40,6 @@ private:
   TaskManager();
   ~TaskManager() = default;
   time_t last_tick = 0;
-  /// Until the first tick there is no window to evaluate the cron expressions
-  /// against, so that tick only records the time.
   bool has_ticked = false;
 
 public:

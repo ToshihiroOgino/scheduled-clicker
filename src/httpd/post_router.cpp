@@ -104,7 +104,6 @@ const post_handler_t task_create_handler = [](const vector<uint8_t> &payload,
   response_json = to_response_json(usecase::create_task(name, cron, signal_name));
 };
 
-// Listing takes no argument, so the payload is ignored entirely.
 const post_handler_t ir_list_handler = [](const vector<uint8_t> &payload,
                                           string &response_json) {
   (void)payload;

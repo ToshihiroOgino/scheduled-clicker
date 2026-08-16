@@ -26,7 +26,6 @@ public:
   Page(uint32_t page_number);
 
   static Page load(uint32_t page_number);
-  /// Refill data with the current flash content.
   void read();
   /// Erase the page and program data into it.
   void save();
