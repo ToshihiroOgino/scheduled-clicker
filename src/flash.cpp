@@ -70,44 +70,56 @@ void debug_print(const uintptr_t start, const uintptr_t end,
 }
 
 namespace flash {
-Page::Page(uint32_t page_number) : page_number(page_number), data{} {
-  std::fill(data.begin(), data.end(), 0xff);
-}
 
-Page Page::load(uint32_t page_number) {
-  const auto addr = page_to_address(page_number);
-  if ((addr + PAGE_SIZE > FLASH_STORAGE_END()) || (addr + PAGE_SIZE < addr)) {
-    throw std::out_of_range("Page number out of range");
-  }
-  Page page(page_number);
-  memcpy(page.data.data(), (const void *)(addr), PAGE_SIZE);
-  return page;
-}
-
-void Page::save() {
+// rom_flash_op() takes care of the whole unsafe part of a flash access: it
+// takes the bootrom flash lock, disables interrupts through
+// flash_safe_execute(), and leaves XIP restored and the cache flushed on
+// return. Doing any of that here as well would break the XIP restore, and the
+// caller would fault on the first instruction fetched after exit_xip.
+static uint32_t writable_address(uint32_t page_number) {
   const auto addr = page_to_address(page_number);
   if ((addr < FLASH_STORAGE_BEGIN()) ||
       (addr + PAGE_SIZE > FLASH_STORAGE_END()) || (addr + PAGE_SIZE < addr)) {
     throw std::out_of_range("Page number out of range");
   }
+  return addr;
+}
 
-  const auto ints = save_and_disable_interrupts();
-  rom_connect_internal_flash();
-  rom_flash_exit_xip();
+Page::Page(uint32_t page_number) : page_number(page_number), data{} {
+  std::fill(data.begin(), data.end(), 0xff);
+}
+
+Page Page::load(uint32_t page_number) {
+  Page page(page_number);
+  page.read();
+  return page;
+}
+
+void Page::read() {
+  const auto addr = writable_address(page_number);
+  memcpy(data.data(), (const void *)(addr), PAGE_SIZE);
+}
+
+void Page::save() {
+  const auto addr = writable_address(page_number);
 
   int res = rom_flash_op({FLASH_OP_FLAGS_ERASE}, addr, PAGE_SIZE, nullptr);
   if (res != PICO_OK) {
-    rom_flash_flush_cache();
-    restore_interrupts(ints);
     throw std::runtime_error("Failed to erase flash page");
   }
 
   res = rom_flash_op({FLASH_OP_FLAGS_WRITE}, addr, PAGE_SIZE, data.data());
-  rom_flash_flush_cache();
-  restore_interrupts(ints);
-
   if (res != PICO_OK) {
     throw std::runtime_error("Failed to write flash page");
+  }
+}
+
+void Page::erase() {
+  const auto addr = writable_address(page_number);
+
+  const int res = rom_flash_op({FLASH_OP_FLAGS_ERASE}, addr, PAGE_SIZE, nullptr);
+  if (res != PICO_OK) {
+    throw std::runtime_error("Failed to erase flash page");
   }
 }
 } // namespace flash

@@ -2,8 +2,8 @@
 #include "app.h"
 #include "env.h"
 #include "httpd/httpd.h"
-#include "ir.h"
 #include "server.h"
+#include "storage.h"
 #include "task.h"
 #include "util.h"
 #include <cstring>
@@ -26,6 +26,10 @@ int main() {
 
   init_alarm();
   init_watchdog();
+
+  // Before the HTTP server, so the first request already sees the restored
+  // signals and tasks.
+  storage::init();
 
   if (cyw43_arch_init()) {
     printf("Wi-Fi init failed\n");
@@ -50,11 +54,9 @@ int main() {
 
   start_httpd_server();
 
-  // init_sntp_client();
+  init_sntp_client();
 
-  auto ir = IR::get_instance();
-  auto task_manager = TaskManager::get_instance();
-  task_manager->start_auto_tick();
+  TaskManager::get_instance()->start_auto_tick();
 
   printf("Boot complete.\n");
 

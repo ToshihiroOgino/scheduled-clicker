@@ -2,9 +2,11 @@
 
 #include "alarm.h"
 #include "ir.h"
+#include "storage.h"
 #include "task.h"
 #include <cassert>
 #include <hardware/watchdog.h>
+#include <optional>
 
 #define WATCHDOG_INTERVAL_MS 10000
 #define WATCHDOG_UPDATE_INTERVAL_MS 5000
@@ -21,7 +23,10 @@ void init_watchdog() {
   feed_watchdog_periodically();
 }
 
-void app_poll() { IR::get_instance()->process_pending(); }
+void app_poll() {
+  IR::get_instance()->process_pending();
+  storage::poll();
+}
 
 namespace {
 
@@ -33,6 +38,22 @@ app_result_t error(AppStatus status, const std::string &message) {
   return {status, message};
 }
 
+/// \return nullopt when the value fits in a stored record
+std::optional<app_result_t> reject_bad_field(const std::string &value,
+                                             size_t max_len,
+                                             const char *what) {
+  if (value.empty()) {
+    return error(AppStatus::ERR_INVALID_ARG,
+                 std::string(what) + " must not be empty");
+  }
+  if (value.size() > max_len) {
+    return error(AppStatus::ERR_INVALID_ARG,
+                 std::string(what) + " must be at most " +
+                     std::to_string(max_len) + " characters");
+  }
+  return std::nullopt;
+}
+
 /**
  * \brief Queue an IR operation and translate the outcome into an app_result_t.
  *
@@ -42,8 +63,10 @@ app_result_t error(AppStatus status, const std::string &message) {
  */
 app_result_t queue_ir(IrRequestType type, const std::string &signal_name,
                       const std::string &accepted_message) {
-  if (signal_name.empty()) {
-    return error(AppStatus::ERR_INVALID_ARG, "signal name must not be empty");
+  const auto rejected =
+      reject_bad_field(signal_name, STORAGE_MAX_NAME_LEN, "signal name");
+  if (rejected.has_value()) {
+    return *rejected;
   }
   if (!IR::get_instance()->request(type, signal_name)) {
     return error(AppStatus::ERR_BUSY,
@@ -73,15 +96,13 @@ std::vector<std::string> list_irs() { return IR::get_instance()->list_signals();
 app_result_t create_task(const std::string &task_name,
                          const std::string &cron_expr,
                          const std::string &signal_name) {
-  if (task_name.empty()) {
-    return error(AppStatus::ERR_INVALID_ARG, "task name must not be empty");
-  }
-  if (cron_expr.empty()) {
-    return error(AppStatus::ERR_INVALID_ARG,
-                 "cron expression must not be empty");
-  }
-  if (signal_name.empty()) {
-    return error(AppStatus::ERR_INVALID_ARG, "signal name must not be empty");
+  for (const auto &rejected :
+       {reject_bad_field(task_name, STORAGE_MAX_NAME_LEN, "task name"),
+        reject_bad_field(cron_expr, STORAGE_MAX_CRON_LEN, "cron expression"),
+        reject_bad_field(signal_name, STORAGE_MAX_NAME_LEN, "signal name")}) {
+    if (rejected.has_value()) {
+      return *rejected;
+    }
   }
 
   // The signal is looked up when the task fires, not now; a task may be created
@@ -93,18 +114,23 @@ app_result_t create_task(const std::string &task_name,
       task_name, cron_expr, callback, signal_name);
   if (task == nullptr) {
     return error(AppStatus::ERR_DUPLICATED,
-                 "task name is already used, or the cron expression is invalid");
+                 "task name is already used, the cron expression is invalid, "
+                 "or the task store is full");
   }
+  storage::mark_tasks_dirty();
   return ok("task created");
 }
 
 app_result_t delete_task(const std::string &task_name) {
-  if (task_name.empty()) {
-    return error(AppStatus::ERR_INVALID_ARG, "task name must not be empty");
+  const auto rejected =
+      reject_bad_field(task_name, STORAGE_MAX_NAME_LEN, "task name");
+  if (rejected.has_value()) {
+    return *rejected;
   }
   if (!TaskManager::get_instance()->delete_task(task_name)) {
     return error(AppStatus::ERR_NOT_FOUND, "no such task");
   }
+  storage::mark_tasks_dirty();
   return ok("task deleted");
 }
 

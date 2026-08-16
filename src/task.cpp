@@ -24,14 +24,21 @@ void TaskManager::tick(time_t now) {
   std::vector<std::function<void()>> due;
 
   critical_section_enter_blocking(&cs);
-  due.reserve(tasks.size());
-  for (auto &task : tasks) {
-    const auto next_exec_time =
-        cron::cron_next(task.second.cron_expr, last_tick);
-    if (next_exec_time <= now) {
-      due.push_back(task.second.callback);
+  // The first tick has no window to evaluate against, and a stepped clock (the
+  // first SNTP sync moves it by decades) would otherwise look like a backlog
+  // and fire every task at once. Both cases only record the new baseline.
+  const auto gap = now - last_tick;
+  if (has_ticked && gap >= 0 && gap <= __MAX_TICK_GAP_SEC) {
+    due.reserve(tasks.size());
+    for (auto &task : tasks) {
+      const auto next_exec_time =
+          cron::cron_next(task.second.cron_expr, last_tick);
+      if (next_exec_time <= now) {
+        due.push_back(task.second.callback);
+      }
     }
   }
+  has_ticked = true;
   last_tick = now;
   critical_section_exit(&cs);
 
@@ -58,6 +65,11 @@ const task_t *TaskManager::register_task(const std::string &name,
     critical_section_exit(&cs);
     safe_printf("Task with name {} already exists, skipping registration\n",
                 name);
+    return nullptr;
+  }
+  if (tasks.size() >= __MAX_TASKS) {
+    critical_section_exit(&cs);
+    safe_printf("Cannot register task {}: the task store is full\n", name);
     return nullptr;
   }
   tasks[name] = {
@@ -100,8 +112,7 @@ void TaskManager::start_auto_tick() {
   if (!add_repeating_timer_ms(
           -1000,
           [](repeating_timer_t *t) -> bool {
-            auto instance = TaskManager::get_instance();
-            instance->tick(time(nullptr));
+            TaskManager::get_instance()->tick(time(nullptr));
             return true;
           },
           nullptr, &timer)) {

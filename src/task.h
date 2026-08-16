@@ -8,6 +8,15 @@
 #include <string>
 #include <vector>
 
+/// Upper bound on registered tasks, chosen so the whole set fits in one flash
+/// page (see storage.cpp).
+#define __MAX_TASKS 16
+
+/// Ticks are one second apart, so a gap wider than this means the clock was
+/// stepped (the first SNTP sync moves it by decades) rather than that
+/// executions were missed. Such a tick only re-establishes the baseline.
+#define __MAX_TICK_GAP_SEC 300
+
 typedef struct __task {
   std::string name;
   std::string cron_str;
@@ -31,6 +40,9 @@ private:
   TaskManager();
   ~TaskManager() = default;
   time_t last_tick = 0;
+  /// Until the first tick there is no window to evaluate the cron expressions
+  /// against, so that tick only records the time.
+  bool has_ticked = false;
 
 public:
   TaskManager(const TaskManager &) = delete;

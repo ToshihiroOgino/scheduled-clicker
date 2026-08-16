@@ -8,17 +8,20 @@
 #include "flash.h"
 
 #include <cstdint>
+#include <memory>
 #include <unity.h>
 
 using namespace flash;
 
 void test_flash() {
-  Page page(0);
-  TEST_ASSERT_EQUAL_INT(0, page.page_number);
-  UNITY_TEST_ASSERT_EACH_EQUAL_UINT8(0xff, page.data.data(), PAGE_SIZE,
+  // A Page is PAGE_SIZE bytes, larger than the 2 KiB core 0 stack, so it has
+  // to live on the heap.
+  auto page = std::make_unique<Page>(0);
+  TEST_ASSERT_EQUAL_INT(0, page->page_number);
+  UNITY_TEST_ASSERT_EACH_EQUAL_UINT8(0xff, page->data.data(), PAGE_SIZE,
                                      __LINE__, "Expected all bytes to be 0xff");
 
   const uint8_t pattern[4] = {'U', 'N', 'I', 'T'};
-  std::copy(pattern, pattern + 4, page.data.begin());
-  TEST_ASSERT_CHAR_ARRAY_WITHIN(4, pattern, page.data.data(), 4);
+  std::copy(pattern, pattern + 4, page->data.begin());
+  TEST_ASSERT_CHAR_ARRAY_WITHIN(4, pattern, page->data.data(), 4);
 }

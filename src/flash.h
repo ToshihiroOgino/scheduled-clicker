@@ -11,19 +11,29 @@ namespace flash {
 
 #define PAGE_SIZE ERASE_UNIT_SIZE
 
+/**
+ * \brief One erase unit of the flash storage region, mirrored in RAM.
+ *
+ * A Page holds a full PAGE_SIZE buffer, which is larger than the default 2 KiB
+ * core 0 stack, so instances must be heap allocated.
+ */
 class Page {
 public:
   uint32_t page_number;
-  std::array<uint8_t, PAGE_SIZE> data;
+  /// Aligned so that records can be overlaid on the buffer with a cast.
+  alignas(uint32_t) std::array<uint8_t, PAGE_SIZE> data;
 
   Page(uint32_t page_number);
 
   static Page load(uint32_t page_number);
+  /// Refill data with the current flash content.
+  void read();
+  /// Erase the page and program data into it.
   void save();
+  /// Erase the page, leaving every byte at 0xff.
+  void erase();
 };
 
-// int read_flash(uint32_t page, uint8_t *buffer, size_t length);
-// int write_flash(uint32_t page, const uint8_t *data, size_t length);
 }; // namespace flash
 
 #endif /* FLASH_H_ */

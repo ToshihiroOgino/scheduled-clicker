@@ -1,5 +1,6 @@
 #include "ir.h"
 
+#include "storage.h"
 #include <cstdio>
 #include <hardware/clocks.h>
 #include <hardware/gpio.h>
@@ -52,34 +53,6 @@ void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
   pwm_config_set_wrap(&config, pwm_wrap);
   pwm_init(pwm_slice, &config, true);
   pwm_set_gpio_level(pwm_pin, 0);
-}
-
-int IR::play() {
-  _init_pwm(pwm_pin, pwm_slice, pwm_wrap);
-
-  bool is_high = true;
-  size_t idx = 0;
-  const auto begin_at = time_us_32();
-  const auto duty_cycle_on = pwm_wrap / 4;
-  const auto duty_cycle_off = 0;
-  int num_edge = 0;
-  while (idx < signal_data.size()) {
-    const auto elapsed = time_us_32() - begin_at;
-    if (elapsed >= signal_data[idx]) {
-      if (is_high) {
-        pwm_set_gpio_level(pwm_pin, duty_cycle_on);
-      } else {
-        pwm_set_gpio_level(pwm_pin, duty_cycle_off);
-      }
-      num_edge++;
-      is_high = !is_high;
-      idx++;
-    }
-  }
-
-  gpio_deinit(pwm_pin);
-
-  return signal_data.size() - num_edge;
 }
 
 static bool record_watcher_callback(__unused repeating_timer_t *rt) {
@@ -143,11 +116,25 @@ IrResult IR::record_signal(const std::string &name) {
           static_cast<uint32_t>(__record_buffer.data[i] - signal_begin));
     }
     critical_section_enter_blocking(&data_cs);
-    signal_data_map[name] = std::move(signal);
+    signal_data_map[name] = signal;
     critical_section_exit(&data_cs);
+    // Runs from the main loop, so the flash write cannot collide with the edge
+    // capture above. A failure only costs the signal its persistence; the copy
+    // in RAM stays usable until the next reboot.
+    storage::save_signal(name, signal);
   }
 
   return res;
+}
+
+bool IR::restore_signal(const std::string &name, std::vector<uint32_t> edges) {
+  if (signal_data_map.size() >= __MAX_RECORD_ENTRYS) {
+    return false;
+  }
+  critical_section_enter_blocking(&data_cs);
+  const bool inserted = signal_data_map.emplace(name, std::move(edges)).second;
+  critical_section_exit(&data_cs);
+  return inserted;
 }
 
 IrResult IR::play_signal(const std::string &name) {
@@ -191,6 +178,7 @@ IrResult IR::delete_signal(const std::string &name) {
   if (res == 0) {
     return IrResult::ERR_NOT_FOUND;
   }
+  storage::erase_signal(name);
   return IrResult::OK;
 }
 
@@ -314,7 +302,3 @@ std::string to_string(IrRequestType type) {
     return "unknown";
   }
 }
-
-// std::vector<uint8_t> IR::signal_data_to_bytes() { return nullptr; }
-
-void IR::load_signal_data_from_bytes(const std::vector<uint8_t> &data) {}
