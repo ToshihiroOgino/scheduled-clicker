@@ -112,7 +112,14 @@ void TaskManager::start_auto_tick() {
   if (!add_repeating_timer_ms(
           -1000,
           [](repeating_timer_t *t) -> bool {
-            TaskManager::get_instance()->tick(time(nullptr));
+            const auto now = time(nullptr);
+            // Until something sets the clock it only counts up from the epoch,
+            // so it is indistinguishable from the uptime. Evaluating cron
+            // expressions against it fires tasks at arbitrary moments.
+            if (now <= (time_t)(time_us_64() / 1000000)) {
+              return true;
+            }
+            TaskManager::get_instance()->tick(now);
             return true;
           },
           nullptr, &timer)) {

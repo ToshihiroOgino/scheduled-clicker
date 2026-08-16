@@ -93,6 +93,16 @@ app_result_t delete_ir(const std::string &signal_name) {
 
 std::vector<std::string> list_irs() { return IR::get_instance()->list_signals(); }
 
+ir_status_t last_ir_status() {
+  const auto *ir = IR::get_instance();
+  const auto result = ir->get_last_result();
+  return {
+      .request = to_string(ir->get_last_request()),
+      .result = to_string(result),
+      .ok = result == IrResult::OK,
+  };
+}
+
 app_result_t create_task(const std::string &task_name,
                          const std::string &cron_expr,
                          const std::string &signal_name) {

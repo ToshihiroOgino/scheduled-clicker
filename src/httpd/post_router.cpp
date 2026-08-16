@@ -19,6 +19,7 @@ using namespace nlohmann;
 #define NAME_KEY "name"
 #define CRON_KEY "cron"
 #define SIGNAL_NAME_KEY "signal_name"
+#define REQUEST_KEY "request"
 
 namespace {
 
@@ -111,6 +112,18 @@ const post_handler_t ir_list_handler = [](const vector<uint8_t> &payload,
       json({{STATUS_KEY, STATUS_OK}, {SIGNALS_KEY, usecase::list_irs()}}).dump();
 };
 
+// The IR endpoints only queue their request, so this is where the outcome of
+// the operation the main loop actually ran becomes visible.
+const post_handler_t ir_status_handler = [](const vector<uint8_t> &payload,
+                                            string &response_json) {
+  (void)payload;
+  const auto status = usecase::last_ir_status();
+  response_json = json({{STATUS_KEY, status.ok ? STATUS_OK : STATUS_ERROR},
+                        {REQUEST_KEY, status.request},
+                        {MESSAGE_KEY, status.result}})
+                      .dump();
+};
+
 const post_handler_t task_list_handler = [](const vector<uint8_t> &payload,
                                             string &response_json) {
   (void)payload;
@@ -130,6 +143,7 @@ const std::unordered_map<std::string, const post_handler_t> post_handlers = {
     {"/api/ir/record", make_name_handler(usecase::record_ir)},
     {"/api/ir/delete", make_name_handler(usecase::delete_ir)},
     {"/api/ir/list", ir_list_handler},
+    {"/api/ir/status", ir_status_handler},
     {"/api/task/create", task_create_handler},
     {"/api/task/delete", make_name_handler(usecase::delete_task)},
     {"/api/task/list", task_list_handler},

@@ -25,6 +25,9 @@
 
 /// Coalesces bursts of task edits into a single flash write.
 #define STORAGE_TASK_FLUSH_DELAY_MS 500
+/// Backoff after a failed write. Long enough that a permanently broken flash
+/// does not spend a tenth of the time with interrupts disabled.
+#define STORAGE_TASK_RETRY_DELAY_MS 5000
 
 namespace {
 
@@ -74,6 +77,13 @@ absolute_time_t tasks_flush_at = nil_time;
 /// Set while init() replays the stored records, so restoring a task does not
 /// immediately mark the store dirty again.
 bool loading = false;
+
+void arm_flush(uint32_t delay_ms) {
+  const uint32_t save = save_and_disable_interrupts();
+  tasks_dirty = true;
+  tasks_flush_at = make_timeout_time_ms(delay_ms);
+  restore_interrupts(save);
+}
 
 uint32_t crc32(const uint8_t *data, size_t len) {
   uint32_t crc = 0xffffffffu;
@@ -263,40 +273,42 @@ void load_tasks() {
 }
 
 bool save_tasks() {
-  const auto tasks = TaskManager::get_instance()->list_tasks();
   const uint32_t target_page = active_tasks_page == STORAGE_TASKS_PAGE_A
                                    ? STORAGE_TASKS_PAGE_B
                                    : STORAGE_TASKS_PAGE_A;
 
-  auto page = std::make_unique<flash::Page>(target_page);
-  auto *entries =
-      reinterpret_cast<task_entry_t *>(page->data.data() + PAYLOAD_OFFSET);
-
-  size_t count = 0;
-  for (const auto &task : tasks) {
-    if (count >= __MAX_TASKS) {
-      safe_printf("storage: more than {} tasks, '{}' is not persisted\n",
-                  __MAX_TASKS, task.name);
-      break;
-    }
-    if (task.name.size() > STORAGE_MAX_NAME_LEN ||
-        task.cron_str.size() > STORAGE_MAX_CRON_LEN ||
-        task.signal_name.size() > STORAGE_MAX_NAME_LEN) {
-      safe_printf("storage: task '{}' does not fit a record, not persisted\n",
-                  task.name);
-      continue;
-    }
-    store_string(entries[count].name, sizeof(entries[count].name), task.name);
-    store_string(entries[count].cron_str, sizeof(entries[count].cron_str),
-                 task.cron_str);
-    store_string(entries[count].signal_name,
-                 sizeof(entries[count].signal_name), task.signal_name);
-    count++;
-  }
-
-  fill_header(*page, RecordKind::TASKS, tasks_seq + 1,
-              count * sizeof(task_entry_t));
+  // The allocations belong inside the try as well: this runs from app_poll(),
+  // where an escaping bad_alloc would take main() down with it.
   try {
+    const auto tasks = TaskManager::get_instance()->list_tasks();
+    auto page = std::make_unique<flash::Page>(target_page);
+    auto *entries =
+        reinterpret_cast<task_entry_t *>(page->data.data() + PAYLOAD_OFFSET);
+
+    size_t count = 0;
+    for (const auto &task : tasks) {
+      if (count >= __MAX_TASKS) {
+        safe_printf("storage: more than {} tasks, '{}' is not persisted\n",
+                    __MAX_TASKS, task.name);
+        break;
+      }
+      if (task.name.size() > STORAGE_MAX_NAME_LEN ||
+          task.cron_str.size() > STORAGE_MAX_CRON_LEN ||
+          task.signal_name.size() > STORAGE_MAX_NAME_LEN) {
+        safe_printf("storage: task '{}' does not fit a record, not persisted\n",
+                    task.name);
+        continue;
+      }
+      store_string(entries[count].name, sizeof(entries[count].name), task.name);
+      store_string(entries[count].cron_str, sizeof(entries[count].cron_str),
+                   task.cron_str);
+      store_string(entries[count].signal_name,
+                   sizeof(entries[count].signal_name), task.signal_name);
+      count++;
+    }
+
+    fill_header(*page, RecordKind::TASKS, tasks_seq + 1,
+                count * sizeof(task_entry_t));
     page->save();
   } catch (const std::exception &e) {
     safe_printf("storage: cannot write the task store: {}\n", e.what());
@@ -332,8 +344,10 @@ void poll() {
   }
   restore_interrupts(save);
 
-  if (flush) {
-    save_tasks();
+  if (flush && !save_tasks()) {
+    // Keep the request pending: the API already answered OK, so dropping it
+    // here would lose the task list for good.
+    arm_flush(STORAGE_TASK_RETRY_DELAY_MS);
   }
 }
 
@@ -352,18 +366,17 @@ bool save_signal(const std::string &name, const std::vector<uint32_t> &edges) {
     return false;
   }
 
-  auto page = std::make_unique<flash::Page>(STORAGE_SIGNAL_PAGE_BASE + slot);
-  auto *payload =
-      reinterpret_cast<signal_payload_t *>(page->data.data() + PAYLOAD_OFFSET);
-  memset(payload, 0, sizeof(*payload));
-  store_string(payload->name, sizeof(payload->name), name);
-  payload->edge_count = static_cast<uint16_t>(edges.size());
-  memcpy(page->data.data() + PAYLOAD_OFFSET + sizeof(signal_payload_t),
-         edges.data(), edges.size() * sizeof(uint32_t));
-  fill_header(*page, RecordKind::SIGNAL, 0,
-              sizeof(signal_payload_t) + edges.size() * sizeof(uint32_t));
-
   try {
+    auto page = std::make_unique<flash::Page>(STORAGE_SIGNAL_PAGE_BASE + slot);
+    auto *payload =
+        reinterpret_cast<signal_payload_t *>(page->data.data() + PAYLOAD_OFFSET);
+    memset(payload, 0, sizeof(*payload));
+    store_string(payload->name, sizeof(payload->name), name);
+    payload->edge_count = static_cast<uint16_t>(edges.size());
+    memcpy(page->data.data() + PAYLOAD_OFFSET + sizeof(signal_payload_t),
+           edges.data(), edges.size() * sizeof(uint32_t));
+    fill_header(*page, RecordKind::SIGNAL, 0,
+                sizeof(signal_payload_t) + edges.size() * sizeof(uint32_t));
     page->save();
   } catch (const std::exception &e) {
     safe_printf("storage: cannot write signal '{}': {}\n", name, e.what());
@@ -377,11 +390,13 @@ bool save_signal(const std::string &name, const std::vector<uint32_t> &edges) {
 bool erase_signal(const std::string &name) {
   const int slot = find_slot(name);
   if (slot < 0) {
-    return false;
+    // Never made it to flash (the write at record time failed), so the caller
+    // already has what it asked for.
+    return true;
   }
 
-  auto page = std::make_unique<flash::Page>(STORAGE_SIGNAL_PAGE_BASE + slot);
   try {
+    auto page = std::make_unique<flash::Page>(STORAGE_SIGNAL_PAGE_BASE + slot);
     page->erase();
   } catch (const std::exception &e) {
     safe_printf("storage: cannot erase signal '{}': {}\n", name, e.what());
@@ -396,10 +411,7 @@ void mark_tasks_dirty() {
   if (loading) {
     return;
   }
-  const uint32_t save = save_and_disable_interrupts();
-  tasks_dirty = true;
-  tasks_flush_at = make_timeout_time_ms(STORAGE_TASK_FLUSH_DELAY_MS);
-  restore_interrupts(save);
+  arm_flush(STORAGE_TASK_FLUSH_DELAY_MS);
 }
 
 } // namespace storage

@@ -40,8 +40,9 @@ void poll();
 bool save_signal(const std::string &name, const std::vector<uint32_t> &edges);
 
 /**
- * \brief Drop the slot holding the named signal.
- * \return false if the name is not stored or the erase failed
+ * \brief Drop the slot holding the named signal. Succeeds when there is no such
+ * slot, so that a signal whose write failed can still be deleted.
+ * \return false if the erase failed
  */
 bool erase_signal(const std::string &name);
 

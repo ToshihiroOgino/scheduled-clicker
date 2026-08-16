@@ -119,9 +119,11 @@ IrResult IR::record_signal(const std::string &name) {
     signal_data_map[name] = signal;
     critical_section_exit(&data_cs);
     // Runs from the main loop, so the flash write cannot collide with the edge
-    // capture above. A failure only costs the signal its persistence; the copy
-    // in RAM stays usable until the next reboot.
-    storage::save_signal(name, signal);
+    // capture above. On failure the signal stays usable until the next reboot,
+    // but the caller is told it was not persisted.
+    if (!storage::save_signal(name, signal)) {
+      res = IrResult::ERR_STORAGE;
+    }
   }
 
   return res;
@@ -173,12 +175,21 @@ IrResult IR::play_signal(const std::string &name) {
 
 IrResult IR::delete_signal(const std::string &name) {
   critical_section_enter_blocking(&data_cs);
-  const auto res = signal_data_map.erase(name);
+  const bool exists = signal_data_map.find(name) != signal_data_map.end();
   critical_section_exit(&data_cs);
-  if (res == 0) {
+  if (!exists) {
     return IrResult::ERR_NOT_FOUND;
   }
-  storage::erase_signal(name);
+
+  // Flash first: dropping the entry from RAM while the record survives would
+  // make the signal reappear on the next boot. Keeping it lets the user retry.
+  if (!storage::erase_signal(name)) {
+    return IrResult::ERR_STORAGE;
+  }
+
+  critical_section_enter_blocking(&data_cs);
+  signal_data_map.erase(name);
+  critical_section_exit(&data_cs);
   return IrResult::OK;
 }
 
@@ -283,6 +294,8 @@ std::string to_string(IrResult res) {
     return "Too many edges";
   case IrResult::ERR_ENTRY_ALREADY_FULL:
     return "Entry already full";
+  case IrResult::ERR_STORAGE:
+    return "Storage failure";
   default:
     return "Unknown error";
   }

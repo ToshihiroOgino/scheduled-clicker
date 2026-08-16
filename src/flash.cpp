@@ -89,12 +89,6 @@ Page::Page(uint32_t page_number) : page_number(page_number), data{} {
   std::fill(data.begin(), data.end(), 0xff);
 }
 
-Page Page::load(uint32_t page_number) {
-  Page page(page_number);
-  page.read();
-  return page;
-}
-
 void Page::read() {
   const auto addr = writable_address(page_number);
   memcpy(data.data(), (const void *)(addr), PAGE_SIZE);

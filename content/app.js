@@ -49,6 +49,17 @@ async function call(button, label, path, body) {
   }
 }
 
+// send/record/delete only queue the operation, so the response says nothing
+// about whether it worked. Ask the device once it has had time to run it.
+async function reportIrResult(label) {
+  try {
+    const json = await post("/api/ir/status", {});
+    setStatus(`${label}: ${json.message ?? json.status}`, json.status === "error");
+  } catch (e) {
+    setStatus(`${label}: 実行結果の取得に失敗しました (${e.message})`, true);
+  }
+}
+
 function emptyRow(columns, text) {
   const cell = document.createElement("td");
   cell.colSpan = columns;
@@ -87,15 +98,20 @@ function renderSignals(names) {
     const group = document.createElement("div");
     group.setAttribute("role", "group");
     group.append(
-      actionButton("送信", "secondary", (button) =>
-        call(button, "信号送信", "/api/ir/send", { name }),
-      ),
+      actionButton("送信", "secondary", async (button) => {
+        if (await call(button, "信号送信", "/api/ir/send", { name })) {
+          setTimeout(() => reportIrResult("信号送信"), IR_SETTLE_MS);
+        }
+      }),
       actionButton("削除", "outline secondary", async (button) => {
         if (!confirm(`信号 "${name}" を削除しますか?`)) {
           return;
         }
         if (await call(button, "信号削除", "/api/ir/delete", { name })) {
-          setTimeout(reloadSignals, IR_SETTLE_MS);
+          setTimeout(() => {
+            reportIrResult("信号削除");
+            reloadSignals();
+          }, IR_SETTLE_MS);
         }
       }),
     );
@@ -168,7 +184,10 @@ $("signal-form").addEventListener("submit", async (event) => {
   setStatus("記録待機中: リモコンを受信機に向けてボタンを押してください", false);
   if (await call(button, "信号記録", "/api/ir/record", { name })) {
     $("signal-name").value = "";
-    setTimeout(reloadSignals, IR_RECORD_SETTLE_MS);
+    setTimeout(() => {
+      reportIrResult("信号記録");
+      reloadSignals();
+    }, IR_RECORD_SETTLE_MS);
   }
 });
 

@@ -28,11 +28,20 @@ typedef struct __app_result {
   std::string message;
 } app_result_t;
 
+/// Outcome of the last IR operation the main loop ran. The IR endpoints only
+/// queue their request, so this is how the caller learns what came of it.
+typedef struct __ir_status {
+  std::string request;
+  std::string result;
+  bool ok;
+} ir_status_t;
+
 namespace usecase {
 app_result_t send_ir(const std::string &signal_name);
 app_result_t record_ir(const std::string &signal_name);
 app_result_t delete_ir(const std::string &signal_name);
 std::vector<std::string> list_irs();
+ir_status_t last_ir_status();
 app_result_t create_task(const std::string &task_name,
                          const std::string &cron_expr,
                          const std::string &signal_name);

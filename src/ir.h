@@ -32,6 +32,7 @@ enum class IrResult {
   ERR_NOT_FOUND,
   ERR_TOO_MANY_EDGES,
   ERR_ENTRY_ALREADY_FULL,
+  ERR_STORAGE,
 };
 std::string to_string(IrResult res);
 
