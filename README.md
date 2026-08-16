@@ -46,6 +46,7 @@ WebUI
 - /api/ir/delete?signal_name: 赤外線信号を削除する
 - /api/task/create?task_name,cron_expr,signal_name: 定時実行タスクを作成する
 - /api/task/delete?task_name: 定時実行タスクを削除する
+- /api/task/list: 定時実行タスクの一覧を取得する
 
 ## 部品
 

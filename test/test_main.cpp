@@ -14,6 +14,8 @@
 void test_sanity_addition();
 void test_flash();
 void test_task_manager();
+void test_usecase_task();
+void test_usecase_ir_queue();
 
 // Unity requires these two hooks; they run before/after every test case.
 void setUp(void) {}
@@ -33,6 +35,8 @@ int main() {
   RUN_TEST(test_sanity_addition);
   RUN_TEST(test_flash);
   RUN_TEST(test_task_manager);
+  RUN_TEST(test_usecase_task);
+  RUN_TEST(test_usecase_ir_queue);
   const int failures = UNITY_END();
 
   printf("===== done (failures=%d) =====\n", failures);

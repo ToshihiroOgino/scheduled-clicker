@@ -13,6 +13,10 @@ typedef struct __session {
   const post_handler_t handler;
   std::vector<uint8_t> payload = {};
   std::string response_json;
+  // Full HTTP response (headers + body). lwIP keeps the pointer we hand it in
+  // fs_open_custom until the response has been sent, so the buffer has to
+  // outlive that call; the session is destroyed in fs_close_custom instead.
+  std::string http_response;
 } session_t;
 
 std::unordered_map<void *, session_t> sessions;
@@ -67,8 +71,16 @@ void httpd_post_finished(void *connection, char *response_uri,
     return;
   }
   if (session_it->second.handler != nullptr) {
-    session_it->second.handler(session_it->second.payload,
-                               session_it->second.response_json);
+    // Handlers run inside an lwIP C callback, so no exception may escape here.
+    try {
+      session_it->second.handler(session_it->second.payload,
+                                 session_it->second.response_json);
+    } catch (const std::exception &e) {
+      printf("Handler for %s threw: %s\n", session_it->second.uri.c_str(),
+             e.what());
+      session_it->second.response_json =
+          R"({"status":"error","message":"internal error"})";
+    }
   } else {
     printf("No handler found for URI: %s\n", session_it->second.uri.c_str());
   }
@@ -101,7 +113,7 @@ int fs_open_custom(struct fs_file *file, const char *name) {
     return 0;
   }
 
-  const std::string data =
+  session_it->second.http_response =
       std::format("HTTP/1.0 200 OK\n"
                   "Content-Type: text/json\n"
                   "Content-Length: {}\n"
@@ -109,12 +121,23 @@ int fs_open_custom(struct fs_file *file, const char *name) {
                   "{}",
                   session_it->second.response_json.length(),
                   session_it->second.response_json.c_str());
-  file->data = data.c_str();
-  file->len = data.length();
+  file->data = session_it->second.http_response.c_str();
+  file->len = session_it->second.http_response.length();
   file->index = file->len;
   file->flags = FS_FILE_FLAGS_HEADER_INCLUDED | FS_FILE_FLAGS_CUSTOM;
-  sessions.erase(session_it);
+  // The session stays alive until fs_close_custom: lwIP reads file->data after
+  // this function returns.
   return 1;
 }
 
-void fs_close_custom(struct fs_file *file) { (void)file; }
+void fs_close_custom(struct fs_file *file) {
+  if (file == nullptr || file->data == nullptr) {
+    return;
+  }
+  for (auto it = sessions.begin(); it != sessions.end(); ++it) {
+    if (it->second.http_response.c_str() == file->data) {
+      sessions.erase(it);
+      return;
+    }
+  }
+}

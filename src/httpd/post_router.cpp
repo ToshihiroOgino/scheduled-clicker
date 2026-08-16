@@ -1,89 +1,128 @@
 #include "post_router.h"
 
-#include "ir.h"
+#include "app.h"
 #include <nlohmann/json.hpp>
+#include <optional>
 
 using namespace std;
 using namespace nlohmann;
 
 #define STATUS_KEY "status"
 #define STATUS_OK "ok"
+#define STATUS_ACCEPTED "accepted"
 #define STATUS_ERROR "error"
 
 #define MESSAGE_KEY "message"
+#define TASKS_KEY "tasks"
 
-const string ok_res = json({{STATUS_KEY, STATUS_OK}}).dump();
+#define NAME_KEY "name"
+#define CRON_KEY "cron"
+#define SIGNAL_NAME_KEY "signal_name"
 
-basic_json<> *safe_parse_json(const vector<uint8_t> &payload) {
-  try {
-    return new json(json::parse(payload));
-  } catch (const std::exception &e) {
-    return nullptr;
+namespace {
+
+/// Parse the request body. Never throws; returns nullopt for anything that is
+/// not a JSON object.
+optional<json> parse_payload(const vector<uint8_t> &payload) {
+  auto parsed = json::parse(payload, nullptr, false);
+  if (parsed.is_discarded() || !parsed.is_object()) {
+    return nullopt;
+  }
+  return parsed;
+}
+
+/// \return false if the key is missing or does not hold a string
+bool get_string(const json &j, const char *key, string &out) {
+  const auto it = j.find(key);
+  if (it == j.end() || !it->is_string()) {
+    return false;
+  }
+  out = it->get<string>();
+  return true;
+}
+
+const char *to_status_string(AppStatus status) {
+  switch (status) {
+  case AppStatus::OK:
+    return STATUS_OK;
+  case AppStatus::ACCEPTED:
+    return STATUS_ACCEPTED;
+  default:
+    return STATUS_ERROR;
   }
 }
 
-const post_handler_t ir_send_handler = [](const vector<uint8_t> &payload,
-                                          string &response_json) {
-  const auto payload_str = string(payload.begin(), payload.end());
-  printf("Payload: %s\n", payload_str.c_str());
-  const auto j = json::parse(payload);
-  for (const auto &[key, value] : j.items()) {
-    printf("Key: %s, Value: %s\n", key.c_str(), value.dump().c_str());
-  }
-  response_json = ok_res;
-};
+string to_response_json(const app_result_t &result) {
+  return json({{STATUS_KEY, to_status_string(result.status)},
+               {MESSAGE_KEY, result.message}})
+      .dump();
+}
 
-const post_handler_t ir_record_handler = [](const vector<uint8_t> &payload,
-                                            string &response_json) {
-  const auto ir = IR::get_instance();
-  const auto arg_json = safe_parse_json(payload);
-  if (arg_json == nullptr) {
-    response_json = json({{STATUS_KEY, STATUS_ERROR},
-                          {MESSAGE_KEY, "Invalid JSON payload"}})
-                        .dump();
-    return;
-  }
+string bad_request(const string &message) {
+  return json({{STATUS_KEY, STATUS_ERROR}, {MESSAGE_KEY, message}}).dump();
+}
 
-  const auto name = (*arg_json)["name"].get<string>();
-  if (name.empty()) {
-    response_json = json({{STATUS_KEY, STATUS_ERROR},
-                          {MESSAGE_KEY, "Missing name parameter"}})
-                        .dump();
-    return;
-  }
-
-  const auto res = ir->record_signal(name);
-  if (res != IrResult::OK) {
-    response_json = json({{STATUS_KEY, STATUS_ERROR},
-                          {MESSAGE_KEY, "Failed to record signal"},
-                          {"error_code", to_string(res)}})
-                        .dump();
-    return;
-  }
-  response_json = json({{STATUS_KEY, STATUS_OK},
-                        {MESSAGE_KEY, "Signal recorded successfully"}})
-                      .dump();
-};
-
-const post_handler_t ir_delete_handler = [](const vector<uint8_t> &payload,
-                                            string &response_json) {
-  response_json = ok_res;
-};
+/// Build a handler for the endpoints whose payload is just {"name": "..."}.
+post_handler_t make_name_handler(function<app_result_t(const string &)> usecase) {
+  return [usecase](const vector<uint8_t> &payload, string &response_json) {
+    const auto j = parse_payload(payload);
+    if (!j.has_value()) {
+      response_json = bad_request("invalid JSON payload");
+      return;
+    }
+    string name;
+    if (!get_string(*j, NAME_KEY, name)) {
+      response_json = bad_request("missing or non-string \"" NAME_KEY "\"");
+      return;
+    }
+    response_json = to_response_json(usecase(name));
+  };
+}
 
 const post_handler_t task_create_handler = [](const vector<uint8_t> &payload,
                                               string &response_json) {
-  response_json = ok_res;
+  const auto j = parse_payload(payload);
+  if (!j.has_value()) {
+    response_json = bad_request("invalid JSON payload");
+    return;
+  }
+  string name, cron, signal_name;
+  if (!get_string(*j, NAME_KEY, name)) {
+    response_json = bad_request("missing or non-string \"" NAME_KEY "\"");
+    return;
+  }
+  if (!get_string(*j, CRON_KEY, cron)) {
+    response_json = bad_request("missing or non-string \"" CRON_KEY "\"");
+    return;
+  }
+  if (!get_string(*j, SIGNAL_NAME_KEY, signal_name)) {
+    response_json =
+        bad_request("missing or non-string \"" SIGNAL_NAME_KEY "\"");
+    return;
+  }
+  response_json = to_response_json(usecase::create_task(name, cron, signal_name));
 };
 
-const post_handler_t task_delete_handler = [](const vector<uint8_t> &payload,
-                                              string &response_json) {
-  response_json = ok_res;
+// Listing takes no argument, so the payload is ignored entirely.
+const post_handler_t task_list_handler = [](const vector<uint8_t> &payload,
+                                            string &response_json) {
+  (void)payload;
+  auto tasks = json::array();
+  for (const auto &task : usecase::list_tasks()) {
+    tasks.push_back({{NAME_KEY, task.name},
+                     {CRON_KEY, task.cron_str},
+                     {SIGNAL_NAME_KEY, task.signal_name}});
+  }
+  response_json = json({{STATUS_KEY, STATUS_OK}, {TASKS_KEY, tasks}}).dump();
 };
+
+} // namespace
 
 const std::unordered_map<std::string, const post_handler_t> post_handlers = {
-    {"/api/ir/send", ir_send_handler},
-    {"/api/ir/record", ir_record_handler},
-    {"/api/ir/delete", ir_delete_handler},
+    {"/api/ir/send", make_name_handler(usecase::send_ir)},
+    {"/api/ir/record", make_name_handler(usecase::record_ir)},
+    {"/api/ir/delete", make_name_handler(usecase::delete_ir)},
     {"/api/task/create", task_create_handler},
-    {"/api/task/delete", task_delete_handler},
+    {"/api/task/delete", make_name_handler(usecase::delete_task)},
+    {"/api/task/list", task_list_handler},
 };

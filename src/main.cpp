@@ -60,6 +60,9 @@ int main() {
   printf("Boot complete.\n");
 
   while (true) {
+    // IR operations are queued from IRQ contexts (lwIP callbacks, task ticks)
+    // and executed here, where blocking for seconds is harmless.
+    app_poll();
     __wfe();
   }
 }

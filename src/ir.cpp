@@ -1,5 +1,6 @@
 #include "ir.h"
 
+#include <cstdio>
 #include <hardware/clocks.h>
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>
@@ -33,13 +34,17 @@ IR::IR()
   __record_buffer.pin = sensor_pin;
   __record_buffer.data_len = 0;
   mutex_init(&__record_buffer.mtx);
+  critical_section_init(&req_cs);
   gpio_init(sensor_pin);
   gpio_set_dir(sensor_pin, GPIO_IN);
   gpio_set_irq_enabled_with_callback(sensor_pin, __GPIO_IRQ_EVENT_MASK, false,
                                      sensor_irq_handler);
 }
 
-IR::~IR() { gpio_deinit(pwm_pin); }
+IR::~IR() {
+  critical_section_deinit(&req_cs);
+  gpio_deinit(pwm_pin);
+}
 
 void _init_pwm(uint pwm_pin, uint pwm_slice, uint16_t pwm_wrap) {
   gpio_set_function(pwm_pin, GPIO_FUNC_PWM);
@@ -188,6 +193,73 @@ IrResult IR::delete_signal(const std::string &name) {
   return IrResult::OK;
 }
 
+bool IR::request(IrRequestType type, const std::string &name) {
+  if (type == IrRequestType::NONE) {
+    return false;
+  }
+  // Copy (and therefore allocate) outside of the critical section, then hand
+  // the buffer over by swapping pointers.
+  std::string incoming(name);
+
+  critical_section_enter_blocking(&req_cs);
+  const bool accepted = pending_type == IrRequestType::NONE;
+  if (accepted) {
+    pending_name.swap(incoming);
+    pending_type = type;
+  }
+  critical_section_exit(&req_cs);
+
+  return accepted;
+}
+
+void IR::process_pending() {
+  IrRequestType type;
+  std::string name;
+
+  critical_section_enter_blocking(&req_cs);
+  type = pending_type;
+  name.swap(pending_name);
+  pending_type = IrRequestType::NONE;
+  critical_section_exit(&req_cs);
+
+  IrResult res;
+  switch (type) {
+  case IrRequestType::RECORD:
+    res = record_signal(name);
+    break;
+  case IrRequestType::PLAY:
+    res = play_signal(name);
+    break;
+  case IrRequestType::DELETE:
+    res = delete_signal(name);
+    break;
+  default:
+    return;
+  }
+
+  critical_section_enter_blocking(&req_cs);
+  last_type = type;
+  last_result = res;
+  critical_section_exit(&req_cs);
+
+  printf("IR %s '%s': %s\n", to_string(type).c_str(), name.c_str(),
+         to_string(res).c_str());
+}
+
+IrRequestType IR::get_last_request() const {
+  critical_section_enter_blocking(&req_cs);
+  const auto type = last_type;
+  critical_section_exit(&req_cs);
+  return type;
+}
+
+IrResult IR::get_last_result() const {
+  critical_section_enter_blocking(&req_cs);
+  const auto res = last_result;
+  critical_section_exit(&req_cs);
+  return res;
+}
+
 void sensor_irq_handler(uint gpio, uint32_t events) {
   if (gpio != __record_buffer.pin)
     return;
@@ -213,6 +285,21 @@ std::string to_string(IrResult res) {
     return "Entry already full";
   default:
     return "Unknown error";
+  }
+}
+
+std::string to_string(IrRequestType type) {
+  switch (type) {
+  case IrRequestType::NONE:
+    return "none";
+  case IrRequestType::RECORD:
+    return "record";
+  case IrRequestType::PLAY:
+    return "play";
+  case IrRequestType::DELETE:
+    return "delete";
+  default:
+    return "unknown";
   }
 }
 

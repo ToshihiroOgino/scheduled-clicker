@@ -71,7 +71,7 @@ add_library(scheduled-clicker-lib STATIC ${SOURCE_FILES})
 
 # Suppress the nlohmann::json warning about ABI compatibility
 set_source_files_properties(
-    ${CMAKE_CURRENT_LIST_DIR}/src/httpd/post_handler.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/httpd/post_router.cpp
     PROPERTIES COMPILE_OPTIONS "-Wno-psabi"
 )
 
