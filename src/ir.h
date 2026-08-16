@@ -18,7 +18,7 @@
 #define __IR_SENSOR_PIN 16
 
 typedef struct signal_record_buffer {
-  mutex_t mtx;
+  semaphore_t done;
   uint pin;
   uint64_t begin_at;
   uint64_t data[__MAX_SIGNAL_DATA_LEN];
@@ -38,9 +38,6 @@ std::string to_string(IrResult res);
 
 /**
  * \brief Kind of the deferred IR operation.
- *
- * Every operation that touches the signal store goes through the request slot
- * so that it is executed from the main loop instead of an IRQ context.
  */
 enum class IrRequestType {
   NONE,
@@ -73,12 +70,7 @@ private:
       156983, 157518, 158111, 159769, 160362, 162020, 162611, 163147, 163739,
       165398, 165989, 167648, 168240, 169898, 170491, 172150, 172742, 174400,
       174993};
-  // Only ever touched from the main loop, via process_pending(), so it needs
-  // no lock of its own.
   std::map<std::string, std::vector<uint32_t>> signal_data_map;
-  // Hand-off slot between the request side (may run in an IRQ context) and
-  // process_pending() (runs in the main loop). A critical section rather than a
-  // mutex because request() must never block.
   mutable critical_section_t req_cs;
   IrRequestType pending_type = IrRequestType::NONE;
   std::string pending_name;
@@ -102,22 +94,11 @@ public:
    * issues
    */
   int play();
-  /**
-   * The three operations below block for as long as the signal takes (up to
-   * __RECORD_TIMEOUT_US for a recording) and touch signal_data_map without any
-   * lock. Call them from the main loop only -- everywhere else goes through
-   * request(). Calling them from an IRQ stalls the network stack.
-   */
   IrResult record_signal(const std::string &name);
   IrResult play_signal(const std::string &name);
   IrResult delete_signal(const std::string &name);
   /**
    * \brief Queue an IR operation to be executed by the main loop.
-   *
-   * Safe to call from any context including an IRQ handler: it never touches
-   * the signal store nor the class mutex, so it cannot block behind a running
-   * record (up to __RECORD_TIMEOUT_US). The name is not validated here; that
-   * happens in process_pending().
    * \return false if another request is still pending
    */
   bool request(IrRequestType type, const std::string &name);

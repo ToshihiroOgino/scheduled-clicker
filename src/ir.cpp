@@ -6,7 +6,6 @@
 #include <hardware/pwm.h>
 #include <hardware/sync.h>
 #include <hardware/timer.h>
-#include <pico/mutex.h>
 
 #define __GPIO_IRQ_EVENT_MASK (GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE)
 
@@ -32,7 +31,7 @@ IR::IR()
       pwm_wrap(clock_get_hz(clk_sys) / 38000 - 1) {
   __record_buffer.pin = sensor_pin;
   __record_buffer.data_len = 0;
-  mutex_init(&__record_buffer.mtx);
+  sem_init(&__record_buffer.done, 0, 1);
   critical_section_init(&req_cs);
   gpio_init(sensor_pin);
   gpio_set_dir(sensor_pin, GPIO_IN);
@@ -88,7 +87,8 @@ static bool record_watcher_callback(__unused repeating_timer_t *rt) {
       (__record_buffer.data_len > 0 &&
        now >= __record_buffer.data[0] + __MAX_RECORD_TOTAL_DURATION_US);
   if (timeout || reached_max_duration) {
-    mutex_exit(&__record_buffer.mtx);
+    sem_release(&__record_buffer.done);
+    // false cancels this repeating timer.
     return false;
   }
   return true;
@@ -101,19 +101,32 @@ IrResult IR::record_signal(const std::string &name) {
     return IrResult::ERR_DUPE_NAME;
   }
 
-  struct repeating_timer timer;
-  mutex_enter_blocking(&__record_buffer.mtx);
+  // Drop any permit left over from a previous run before arming the watcher.
+  sem_reset(&__record_buffer.done, 0);
   __record_buffer.data_len = 0;
   __record_buffer.edge_count = 0;
   __record_buffer.begin_at = time_us_64();
   gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, true);
-  add_repeating_timer_ms(-__RECORD_TIMEOUT_CHECK_INTERVAL_MS,
-                         record_watcher_callback, nullptr, &timer);
 
-  mutex_enter_blocking(&__record_buffer.mtx);
-  mutex_exit(&__record_buffer.mtx);
+  repeating_timer_t timer;
+  if (!add_repeating_timer_ms(-__RECORD_TIMEOUT_CHECK_INTERVAL_MS,
+                              record_watcher_callback, nullptr, &timer)) {
+    gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, false);
+    return IrResult::ERR_TIMEOUT;
+  }
+
+  // Wait for the watcher to close the capture window. The extra margin over
+  // __RECORD_TIMEOUT_US is a safety net: without it, a watcher that never runs
+  // would block the main loop forever and take the watchdog down with it.
+  const bool signalled = sem_acquire_timeout_us(
+      &__record_buffer.done,
+      __RECORD_TIMEOUT_US + 2 * __RECORD_TIMEOUT_CHECK_INTERVAL_MS * 1000);
 
   gpio_set_irq_enabled(sensor_pin, __GPIO_IRQ_EVENT_MASK, false);
+  if (!signalled) {
+    cancel_repeating_timer(&timer);
+    return IrResult::ERR_TIMEOUT;
+  }
 
   auto res = IrResult::OK;
   if (__record_buffer.edge_count > __record_buffer.data_len) {
