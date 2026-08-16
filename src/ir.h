@@ -71,6 +71,9 @@ private:
       165398, 165989, 167648, 168240, 169898, 170491, 172150, 172742, 174400,
       174993};
   std::map<std::string, std::vector<uint32_t>> signal_data_map;
+  /// Guards the entries of signal_data_map against readers running in an IRQ
+  /// context. Only the mutations need it: every write happens in the main loop.
+  mutable critical_section_t data_cs;
   mutable critical_section_t req_cs;
   IrRequestType pending_type = IrRequestType::NONE;
   std::string pending_name;
@@ -97,6 +100,10 @@ public:
   IrResult record_signal(const std::string &name);
   IrResult play_signal(const std::string &name);
   IrResult delete_signal(const std::string &name);
+  /**
+   * \brief Names of the recorded signals. Safe to call from an lwIP callback.
+   */
+  std::vector<std::string> list_signals() const;
   /**
    * \brief Queue an IR operation to be executed by the main loop.
    * \return false if another request is still pending

@@ -14,6 +14,7 @@ using namespace nlohmann;
 
 #define MESSAGE_KEY "message"
 #define TASKS_KEY "tasks"
+#define SIGNALS_KEY "signals"
 
 #define NAME_KEY "name"
 #define CRON_KEY "cron"
@@ -104,6 +105,13 @@ const post_handler_t task_create_handler = [](const vector<uint8_t> &payload,
 };
 
 // Listing takes no argument, so the payload is ignored entirely.
+const post_handler_t ir_list_handler = [](const vector<uint8_t> &payload,
+                                          string &response_json) {
+  (void)payload;
+  response_json =
+      json({{STATUS_KEY, STATUS_OK}, {SIGNALS_KEY, usecase::list_irs()}}).dump();
+};
+
 const post_handler_t task_list_handler = [](const vector<uint8_t> &payload,
                                             string &response_json) {
   (void)payload;
@@ -122,6 +130,7 @@ const std::unordered_map<std::string, const post_handler_t> post_handlers = {
     {"/api/ir/send", make_name_handler(usecase::send_ir)},
     {"/api/ir/record", make_name_handler(usecase::record_ir)},
     {"/api/ir/delete", make_name_handler(usecase::delete_ir)},
+    {"/api/ir/list", ir_list_handler},
     {"/api/task/create", task_create_handler},
     {"/api/task/delete", make_name_handler(usecase::delete_task)},
     {"/api/task/list", task_list_handler},

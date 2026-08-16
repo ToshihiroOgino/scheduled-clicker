@@ -68,6 +68,8 @@ app_result_t delete_ir(const std::string &signal_name) {
   return queue_ir(IrRequestType::DELETE, signal_name, "signal delete queued");
 }
 
+std::vector<std::string> list_irs() { return IR::get_instance()->list_signals(); }
+
 app_result_t create_task(const std::string &task_name,
                          const std::string &cron_expr,
                          const std::string &signal_name) {

@@ -59,7 +59,7 @@ int main() {
   printf("Boot complete.\n");
 
   while (true) {
-    // app_poll();
+    app_poll();
     __wfe();
   }
 }

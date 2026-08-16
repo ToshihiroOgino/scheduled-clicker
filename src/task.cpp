@@ -48,16 +48,16 @@ const task_t *TaskManager::register_task(const std::string &name,
   try {
     expr = cron::make_cron(cron_str);
   } catch (const std::exception &e) {
-    safe_printf("Failed to register task %s with cron expression %s: %s\n",
-                name.c_str(), cron_str.c_str(), e.what());
+    safe_printf("Failed to register task {} with cron expression {}: {}\n", name,
+                cron_str, e.what());
     return nullptr;
   }
 
   critical_section_enter_blocking(&cs);
   if (tasks.find(name) != tasks.end()) {
     critical_section_exit(&cs);
-    safe_printf("Task with name %s already exists, skipping registration\n",
-                name.c_str());
+    safe_printf("Task with name {} already exists, skipping registration\n",
+                name);
     return nullptr;
   }
   tasks[name] = {

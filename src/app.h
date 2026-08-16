@@ -28,14 +28,11 @@ typedef struct __app_result {
   std::string message;
 } app_result_t;
 
-/**
- * The use cases below are the only entry point the HTTP layer is allowed to
- * use. They are safe to call from an lwIP callback: none of them blocks.
- */
 namespace usecase {
 app_result_t send_ir(const std::string &signal_name);
 app_result_t record_ir(const std::string &signal_name);
 app_result_t delete_ir(const std::string &signal_name);
+std::vector<std::string> list_irs();
 app_result_t create_task(const std::string &task_name,
                          const std::string &cron_expr,
                          const std::string &signal_name);

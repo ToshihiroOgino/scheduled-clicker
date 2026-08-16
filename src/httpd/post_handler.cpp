@@ -67,7 +67,6 @@ void httpd_post_finished(void *connection, char *response_uri,
     return;
   }
   if (session_it->second.handler != nullptr) {
-    // Handlers run inside an lwIP C callback, so no exception may escape here.
     try {
       session_it->second.handler(session_it->second.payload,
                                  session_it->second.response);

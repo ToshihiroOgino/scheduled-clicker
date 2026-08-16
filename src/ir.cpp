@@ -32,6 +32,7 @@ IR::IR()
   __record_buffer.pin = sensor_pin;
   __record_buffer.data_len = 0;
   sem_init(&__record_buffer.done, 0, 1);
+  critical_section_init(&data_cs);
   critical_section_init(&req_cs);
   gpio_init(sensor_pin);
   gpio_set_dir(sensor_pin, GPIO_IN);
@@ -40,6 +41,7 @@ IR::IR()
 }
 
 IR::~IR() {
+  critical_section_deinit(&data_cs);
   critical_section_deinit(&req_cs);
   gpio_deinit(pwm_pin);
 }
@@ -140,7 +142,9 @@ IrResult IR::record_signal(const std::string &name) {
       signal.push_back(
           static_cast<uint32_t>(__record_buffer.data[i] - signal_begin));
     }
+    critical_section_enter_blocking(&data_cs);
     signal_data_map[name] = std::move(signal);
+    critical_section_exit(&data_cs);
   }
 
   return res;
@@ -181,11 +185,24 @@ IrResult IR::play_signal(const std::string &name) {
 }
 
 IrResult IR::delete_signal(const std::string &name) {
+  critical_section_enter_blocking(&data_cs);
   const auto res = signal_data_map.erase(name);
+  critical_section_exit(&data_cs);
   if (res == 0) {
     return IrResult::ERR_NOT_FOUND;
   }
   return IrResult::OK;
+}
+
+std::vector<std::string> IR::list_signals() const {
+  std::vector<std::string> names;
+  critical_section_enter_blocking(&data_cs);
+  names.reserve(signal_data_map.size());
+  for (const auto &[name, data] : signal_data_map) {
+    names.push_back(name);
+  }
+  critical_section_exit(&data_cs);
+  return names;
 }
 
 bool IR::request(IrRequestType type, const std::string &name) {

@@ -16,7 +16,6 @@ const char *index_cgi_handler(int iIndex, int iNumParams, char *pcParam[],
 
 const tCGI cgi_handler[] = {
     {"/", index_cgi_handler},
-    {"/aaa", index_cgi_handler},
 };
 const size_t num_cgi_handlers = sizeof(cgi_handler) / sizeof(cgi_handler[0]);
 

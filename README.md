@@ -44,6 +44,7 @@ WebUI
 - /api/ir/send?signal_name: 指定された信号を送信する
 - /api/ir/record?signal_name: 赤外線信号を記録する
 - /api/ir/delete?signal_name: 赤外線信号を削除する
+- /api/ir/list: 記録済み赤外線信号の一覧を取得する
 - /api/task/create?task_name,cron_expr,signal_name: 定時実行タスクを作成する
 - /api/task/delete?task_name: 定時実行タスクを削除する
 - /api/task/list: 定時実行タスクの一覧を取得する
