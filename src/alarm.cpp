@@ -3,6 +3,8 @@
 #include <pico/time.h>
 #include <time.h>
 
+void init_alarm() { alarm_pool_init_default(); }
+
 void set_alarm_at(int hour, int minute, int second,
                   std::function<void()> alarm_fn) {
   const auto now = time(nullptr);

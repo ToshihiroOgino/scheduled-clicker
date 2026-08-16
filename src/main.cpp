@@ -1,3 +1,4 @@
+#include "alarm.h"
 #include "app.h"
 #include "env.h"
 #include "httpd/httpd.h"
@@ -23,6 +24,7 @@ int main() {
     printf("Clean boot\n");
   }
 
+  init_alarm();
   init_watchdog();
 
   if (cyw43_arch_init()) {
