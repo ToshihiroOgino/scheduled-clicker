@@ -60,6 +60,7 @@
     ],
     "cSpell.words": [
         "CFLASH",
-        "cronexpr"
+        "cronexpr",
+        "SCLK"
     ]
 }
