@@ -13,7 +13,7 @@
 #define __MAX_SIGNAL_DATA_LEN 256
 #define __MAX_RECORD_ENTRYS 12
 
-#define __IR_PWM_PIN 15
+#define __IR_PWM_PIN 26
 #define __IR_SENSOR_PIN 16
 
 typedef struct signal_record_buffer {

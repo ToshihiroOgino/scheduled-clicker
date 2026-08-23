@@ -27,8 +27,6 @@ int main() {
   init_alarm();
   init_watchdog();
 
-  // Before the HTTP server, so the first request already sees the restored
-  // signals and tasks.
   storage::init();
 
   if (cyw43_arch_init()) {
