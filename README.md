@@ -1,4 +1,4 @@
-# Smart Clicker
+# Scheduled Clicker
 
 ## やりたいこと
 
